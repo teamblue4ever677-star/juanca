@@ -1,0 +1,327 @@
+// Motor principal: estados, movimiento, cordura, demonios, vagones e interfaz
+(() => {
+  'use strict';
+  const W = 320, H = 240, TOTAL = 7;
+  const cv = document.getElementById('c'), c = cv.getContext('2d');
+  c.imageSmoothingEnabled = false;
+  const { UI, dirOf, isAct, shuf } = Puzzles;
+  const R = n => Math.floor(Math.random() * n);
+
+  let S = 'title', t = 0, car = 0, cars = [], sanity = 100, timeLeft = 0, timeUp = false, tt = 0;
+  let demons = [], ghosts = [], whisper = { t: 0, s: '', x: 0, y: 0 }, whT = 6, spawnT = 1;
+  let shake = 0, flash = 0, puzzle = null, pStun = 0, doorCd = 0, dlg = null, dlgDone = null;
+  const held = { u: 0, d: 0, l: 0, r: 0 };
+  const P = { x: 18, y: 128, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0 };
+  const WH = ['no mires atrás', 'NO ESTÁS SOLO', 'ya casi', 'el tren no se detiene', 'te vieron', 'seguí... seguí...', 'nadie baja de este tren', 'están sentados a tu lado'];
+  const FL = ['* Un asiento vacío. Está helado.', '* Alguien dejó un sombrero. No tiene dueño.', '* Manchas oscuras en la tela. Mejor no tocar.', '* Una ventanilla empañada. Alguien escribió AYUDA desde afuera.', '* El asiento todavía está tibio.', '* Un boleto viejo. El destino está tachado.', '* Oís una respiración... pero no hay nadie.', '* Un muñeco sin ojos. Te mira igual.'];
+
+  // ---------- luz (oscuridad alrededor del jugador) ----------
+  const light = document.createElement('canvas'); light.width = light.height = 400;
+  (() => {
+    const x = light.getContext('2d'), g = x.createRadialGradient(200, 200, 10, 200, 200, 200);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, 'rgba(0,0,0,.25)'); g.addColorStop(1, 'rgba(0,0,0,.94)');
+    x.fillStyle = g; x.fillRect(0, 0, 400, 400);
+  })();
+  function drawLight(px, py, r) {
+    c.drawImage(light, px - r, py - r, r * 2, r * 2);
+    c.fillStyle = 'rgba(0,0,0,.94)';
+    c.fillRect(0, 0, W, Math.max(0, py - r));
+    c.fillRect(0, py + r, W, Math.max(0, H - (py + r)));
+    c.fillRect(0, py - r, Math.max(0, px - r), r * 2);
+    c.fillRect(px + r, py - r, Math.max(0, W - (px + r)), r * 2);
+  }
+
+  // ---------- vagones ----------
+  function buildCars() {
+    const cols = ['rojo', 'azul', 'verde', 'amarillo'];
+    const slot = i => i < 4 ? [40 + 70 * i, 80] : [40 + 70 * (i - 4), 170];
+    const note = s => `* Entre los cojines hay una nota: "${s}"`;
+    const lay = (term, clues, n) => {
+      const o = [];
+      for (let i = 0; i < 8; i++) {
+        const [x, y] = slot(i);
+        if (i === term) o.push({ x: x + 3, y, w: 20, h: 20, kind: 'terminal', text: ['* Una terminal vieja. La pantalla parpadea en verde.'] });
+        else if (clues[i]) o.push({ x, y, w: 26, h: 18, kind: 'seat', text: [clues[i]] });
+        else { const gh = n >= 1 && R(3) === 0; o.push({ x, y, w: 26, h: 18, kind: gh ? 'ghost' : 'seat', text: [gh ? '* Un pasajero inmóvil. No respira. Te sigue con la mirada.' : FL[R(FL.length)]] }); }
+      }
+      return o;
+    };
+    const num = () => 1 + R(9);
+    const out = [];
+    // 1 — Simon
+    out.push({ title: 'El panel', time: 80, intro: ['* Vagón 1. Las luces parpadean. El tren no se detiene.', '* En la pared hay un panel con símbolos. Quizá abra la puerta del fondo.'], objs: lay(2, {}, 0), make: () => Puzzles.Simon(4), done: ['* Click. La puerta del fondo se abrió.'] });
+    // 2 — Candado
+    const code = [num(), num(), num()];
+    out.push({ title: 'El candado', time: 100, intro: ['* Vagón 2. Hay un candado de tres números en la terminal.', '* Seguro alguien escondió el código en este vagón.'], objs: lay(2, { 0: note('El primer número es el ' + code[0]), 5: note('El segundo número es el ' + code[1]), 7: note('El tercero es el ' + code[2]) }, 1), make: () => Puzzles.Lock(code), done: ['* El candado cae al piso. La puerta se abre.'] });
+    // 3 — Pasajeros
+    const sol = shuf(cols);
+    out.push({ title: 'Los pasajeros', time: 110, intro: ['* Vagón 3. Hay que ordenar a los pasajeros en la fila.', '* Nadie habla. Pero dejaron notas.'], objs: lay(2, { 0: note(`El pasajero ${sol[0]} va más cerca del frente que el ${sol[1]}.`), 4: note(`El ${sol[1]} va delante del ${sol[2]}.`), 7: note(`El ${sol[2]} va delante del ${sol[3]}. Y el frente es la izquierda.`) }, 2), make: () => Puzzles.Order(sol), done: ['* Los pasajeros asienten a la vez. La puerta se abre.'] });
+    // 4 — Cables
+    const names = shuf(cols), map = { A: names[0], B: names[1], C: names[2], D: names[3] };
+    out.push({ title: 'Los cables', time: 110, intro: ['* Vagón 4. Un tablero de cables cortados.', '* Cada cable tiene una letra. Hay que unirlo al color correcto.'], objs: lay(3, { 1: note(`A va al ${map.A}. B va al ${map.B}.`), 6: note(`C va al ${map.C}. D va al ${map.D}.`) }, 3), make: () => Puzzles.Wires(map), done: ['* Una chispa. Se prendieron las luces... por un segundo.'] });
+    // 5 — Reloj
+    const h = 1 + R(12), m = 5 * R(12), fmt = h + ':' + (m < 10 ? '0' : '') + m;
+    out.push({ title: 'El reloj roto', time: 100, intro: ['* Vagón 5. El reloj de la estación está detenido.', '* Alguien anotó la hora en algún lado.'], objs: lay(4, { 0: `* Un reloj de bolsillo roto. Las agujas marcan las ${fmt}.`, 6: note(`El tren se detuvo a las ${fmt}. Nunca volvió a arrancar.`) }, 4), make: () => Puzzles.Clock(h, m), done: ['* El reloj vuelve a andar. Tic. Tic. Tic.'] });
+    // 6 — Espejo
+    out.push({ title: 'El espejo', time: 90, intro: ['* Vagón 6. Un espejo enorme ocupa la pared.', '* Tu reflejo tarda en moverse.'], objs: lay(5, { 1: note('Lo que ves en el espejo no es lo que hay. Buscá lo que NO coincide.') }, 5), make: () => Puzzles.Mirror(), done: ['* El espejo se rompe en mil pedazos. La puerta se abre.'] });
+    // 7 — Final
+    const code2 = [num(), num(), num()];
+    out.push({ title: 'El conductor', time: 170, intro: ['* Vagón 7. La cabina del conductor.', '* La puerta tiene tres cerraduras. Hay que pasarlas todas.', '* Las pistas del candado están en los asientos.'], objs: lay(5, { 0: note('Primero: ' + code2[0]), 3: note('Segundo: ' + code2[1]), 6: note('Tercero: ' + code2[2]) }, 6), make: () => Puzzles.Chain([() => Puzzles.Simon(6), () => Puzzles.Lock(code2), () => Puzzles.Mirror()]), done: ['* Las tres cerraduras ceden. La puerta final se abre.'] });
+    out.forEach(o => o.solved = false);
+    return out;
+  }
+
+  // ---------- flujo ----------
+  function newGame() { cars = buildCars(); car = 0; sanity = 100; setupCar(); }
+  function setupCar() {
+    const cd = cars[car]; timeLeft = cd.time; timeUp = false; demons = []; ghosts = []; puzzle = null; pStun = 0; doorCd = 2;
+    Object.assign(P, { x: 18, y: 128, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
+  }
+  function retryCar() { sanity = 55; cars[car].solved = false; setupCar(); }
+  function say(lines, done) { dlg = { lines: lines.slice(), i: 0, shown: 0 }; dlgDone = done || null; S = 'dialog'; }
+  function advance() {
+    const L = dlg.lines[dlg.i];
+    if (dlg.shown < L.length) { dlg.shown = L.length; return; }
+    dlg.i++; dlg.shown = 0;
+    if (dlg.i >= dlg.lines.length) { const d = dlgDone; dlg = null; dlgDone = null; S = 'play'; if (d) d(); }
+  }
+  function hurt(n) { if (S === 'over') return; sanity = Math.max(0, sanity - n); if (sanity <= 0) { S = 'over'; dlg = null; Sfx.scare(); } }
+  function openPuzzle() {
+    const cd = cars[car];
+    if (!puzzle) { puzzle = cd.make(); puzzle.win = onWin; puzzle.fail = onFail; }
+    S = 'puzzle';
+  }
+  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done); }
+  function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
+  function nextCar() {
+    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }); return; }
+    car++; sanity = Math.min(100, sanity + 5); setupCar();
+  }
+  const target = () => sanity < 30 ? Math.min(6, 1 + Math.floor((30 - sanity) / 5)) : 0;
+
+  // ---------- colisiones / interacción ----------
+  function blocked(x, y) {
+    const cd = cars[car], inDoor = cd.solved && y >= 114 && y <= 142, maxX = inDoor ? 318 : 296;
+    if (x < 12 || x > maxX || y < 64 || y > 200) return true;
+    return cd.objs.some(o => x < o.x + o.w && x + 8 > o.x && y < o.y + o.h && y + 6 > o.y);
+  }
+  function near() {
+    const bx = P.x - 8, by = P.y - 8;
+    return cars[car].objs.find(o => bx < o.x + o.w && bx + 24 > o.x && by < o.y + o.h && by + 22 > o.y) || null;
+  }
+  function interact() {
+    const o = near(); if (!o) return;
+    if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
+    else say(o.text);
+  }
+
+  // ---------- update ----------
+  function tick(dt) {
+    const cd = cars[car];
+    if (!cd.solved) {
+      timeLeft -= dt;
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        if (!timeUp) { timeUp = true; whisper = { t: 3, s: 'SE ACABÓ EL TIEMPO', x: 80, y: 120 }; Sfx.scare(); shake = 0.5; }
+        hurt(2.2 * dt);
+      }
+    }
+    const n = target();
+    spawnT -= dt;
+    if (demons.length < n && spawnT <= 0) {
+      spawnT = 2.5; const side = R(4);
+      demons.push({ x: side === 0 ? 0 : side === 1 ? 300 : R(300), y: side === 2 ? 64 : side === 3 ? 200 : 64 + R(140), ph: Math.random() * 6 });
+    }
+    if (demons.length > n && Math.random() < dt) demons.pop();
+    if (sanity < 60 && Math.random() < dt * (0.6 - sanity / 100)) ghosts.push({ x: 20 + R(260), y: 70 + R(120), t: 0.25 + Math.random() * 0.3 });
+    ghosts.forEach(g => g.t -= dt); ghosts = ghosts.filter(g => g.t > 0);
+    if (sanity < 55) { whT -= dt; if (whT <= 0) { whT = 5 + Math.random() * 7; whisper = { t: 2, s: WH[R(WH.length)], x: 20 + R(150), y: 60 + R(150) }; Sfx.whisper(); } }
+    whisper.t -= dt;
+  }
+  function updatePlay(dt) {
+    const cd = cars[car]; doorCd -= dt; P.cool -= dt;
+    if (P.stun > 0) P.stun -= dt;
+    else {
+      let dx = (held.r ? 1 : 0) - (held.l ? 1 : 0), dy = (held.d ? 1 : 0) - (held.u ? 1 : 0);
+      if (sanity < 18 && Math.sin(t * 0.7) > 0.3) { dx = -dx; dy = -dy; }
+      if (dx || dy) {
+        const l = Math.hypot(dx, dy), sp = 70 * dt;
+        dx = dx / l * sp; dy = dy / l * sp;
+        if (Math.abs(dx) > Math.abs(dy)) P.dir = dx > 0 ? 'right' : 'left'; else if (dy) P.dir = dy > 0 ? 'down' : 'up';
+        if (!blocked(P.x + dx, P.y)) P.x += dx;
+        if (!blocked(P.x, P.y + dy)) P.y += dy;
+        P.ft += dt; P.fr = Math.floor(P.ft * 8) % 2;
+      }
+    }
+    if (cd.solved && P.x >= 300) { nextCar(); return; }
+    if (!cd.solved && P.x >= 292 && P.y >= 110 && P.y <= 146 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
+    const sp = 18 + Math.max(0, 30 - sanity) * 0.8;
+    demons.forEach(d => {
+      const a = Math.atan2(P.y - 4 - d.y - 8, P.x + 4 - d.x - 8) + Math.sin(t * 3 + d.ph) * 0.6;
+      d.x += Math.cos(a) * sp * dt; d.y += Math.sin(a) * sp * dt;
+      if (P.cool <= 0 && Math.hypot(P.x + 4 - d.x - 8, P.y - 4 - d.y - 8) < 11) {
+        P.stun = 0.7; P.cool = 1.4; hurt(3); shake = 0.5; flash = 0.12; Sfx.scare();
+        const a2 = Math.atan2(d.y - P.y, d.x - P.x); d.x += Math.cos(a2) * 24; d.y += Math.sin(a2) * 24;
+      }
+    });
+  }
+  function updatePuzzle(dt) {
+    if (pStun > 0) { pStun -= dt; return; }
+    const n = demons.length;
+    if (n > 0 && Math.random() < n * 0.1 * dt) { pStun = 0.9; flash = 0.15; shake = 0.5; Sfx.scare(); hurt(1.5); }
+    if (puzzle && puzzle.update) puzzle.update(dt);
+  }
+  function update(dt) {
+    t += dt; Sfx.update(sanity, dt); UI.sanity = sanity;
+    shake = Math.max(0, shake - dt * 3); flash = Math.max(0, flash - dt);
+    if (S === 'play' || S === 'puzzle') tick(dt);
+    if (S === 'play') updatePlay(dt);
+    else if (S === 'puzzle') updatePuzzle(dt);
+    else if (S === 'dialog') {
+      const L = dlg.lines[dlg.i], b = Math.floor(dlg.shown);
+      dlg.shown = Math.min(L.length, dlg.shown + dt * 38);
+      if (Math.floor(dlg.shown) > b && Math.floor(dlg.shown) % 3 === 0) Sfx.blip();
+    } else if (S === 'trans') { tt -= dt; if (tt <= 0) { S = 'play'; say(cars[car].intro); } }
+  }
+
+  // ---------- entrada ----------
+  addEventListener('keydown', e => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    Sfx.init();
+    const d = dirOf(e.code); if (d) held[d] = 1;
+    const act = isAct(e.code), cancel = e.code === 'KeyX' || e.code === 'Escape';
+    if (e.repeat && (act || cancel)) return;
+    if (S === 'title') { if (act) newGame(); }
+    else if (S === 'over') { if (act) retryCar(); else if (cancel) newGame(); }
+    else if (S === 'win') { if (act) S = 'title'; }
+    else if (S === 'dialog') { if (act) advance(); }
+    else if (S === 'play') { if (act) interact(); }
+    else if (S === 'puzzle') {
+      if (pStun > 0) return;
+      if (cancel && !(puzzle.mode)) S = 'play'; else puzzle.key(e.code);
+    }
+  });
+  addEventListener('keyup', e => { const d = dirOf(e.code); if (d) held[d] = 0; });
+  addEventListener('blur', () => { held.u = held.d = held.l = held.r = 0; });
+
+  // ---------- dibujo ----------
+  function wrap(s, n) {
+    const out = []; let line = '';
+    s.split(' ').forEach(w => { if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
+    if (line) out.push(line); return out;
+  }
+  function drawWorld() {
+    const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
+    c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
+    for (let k = 0; k < 3; k++) {
+      const wx = 36 + k * 100;
+      c.fillStyle = '#2b2638'; c.fillRect(wx - 3, 22, 50, 32); c.fillStyle = '#04040a'; c.fillRect(wx, 25, 44, 26);
+      c.fillStyle = '#34345a'; for (let i = 0; i < 5; i++) c.fillRect(wx + 43 - ((t * 70 + i * 19 + k * 7) % 44), 25, 1, 26);
+    }
+    if (sanity < 35 && Math.sin(t * 2.3) > 0.6) { c.fillStyle = '#e02020'; c.fillRect(148, 36, 3, 3); c.fillRect(162, 36, 3, 3); }
+    c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
+    c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
+    c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
+    c.fillStyle = '#3a1a24'; c.fillRect(16, 112, 288, 36); c.fillStyle = '#4a2230'; c.fillRect(16, 114, 288, 2); c.fillRect(16, 144, 288, 2);
+    c.fillStyle = cd.solved ? '#2a7a4a' : '#5a1f1f'; c.fillRect(308, 114, 12, 36);
+    c.fillStyle = '#0c0a10'; c.fillRect(0, 114, 6, 36);
+    cd.objs.forEach(o => {
+      if (o.kind === 'terminal') {
+        c.fillStyle = '#2a2f3a'; c.fillRect(o.x, o.y, o.w, o.h);
+        c.fillStyle = cd.solved ? '#2f8f5a' : (blink ? '#3fcf7a' : '#1f5f3a'); c.fillRect(o.x + 3, o.y + 3, o.w - 6, 10);
+        c.fillStyle = '#555a66'; c.fillRect(o.x + 4, o.y + 15, 3, 3); c.fillRect(o.x + 9, o.y + 15, 3, 3); c.fillRect(o.x + 14, o.y + 15, 3, 3);
+      } else {
+        if (o.kind === 'ghost') { c.fillStyle = '#3a3a4a'; c.fillRect(o.x + 6, o.y + 2, 14, 8); c.fillStyle = '#8a8a9a'; c.fillRect(o.x + 9, o.y - 6, 8, 8); c.fillStyle = '#07070c'; c.fillRect(o.x + 10, o.y - 3, 2, 2); c.fillRect(o.x + 14, o.y - 3, 2, 2); }
+        c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
+      }
+    });
+    demons.forEach(d => c.drawImage(Sprites.demon, Math.round(d.x), Math.round(d.y)));
+    c.drawImage(Sprites.player[P.dir][P.fr], Math.round(P.x - 1), Math.round(P.y - 12));
+    let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
+    drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
+    if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
+    if (cd.solved) { c.fillStyle = 'rgba(60,255,140,.18)'; c.fillRect(300, 110, 20, 44); }
+    const o = S === 'play' ? near() : null;
+    if (o && blink) UI.txt(c, '[Z]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
+    ghosts.forEach(g => { c.globalAlpha = 0.4; c.drawImage(Sprites.demon, g.x, g.y); c.globalAlpha = 1; });
+    if (whisper.t > 0) { c.globalAlpha = Math.min(1, whisper.t); UI.txt(c, whisper.s, whisper.x, whisper.y, '#c01830', 12); c.globalAlpha = 1; }
+    if (P.stun > 0) { c.globalAlpha = 0.5; c.drawImage(Sprites.demon, 96 + R(6), 56 + R(6), 128, 128); c.globalAlpha = 1; }
+  }
+  function drawPuzzle() {
+    c.fillStyle = '#0b0b12'; c.fillRect(10, 24, 300, 196); c.strokeStyle = '#d9d9e3'; c.lineWidth = 2; c.strokeRect(10, 24, 300, 196);
+    UI.txt(c, puzzle.title, 160, 42, '#e8d44a', 11, 'center');
+    puzzle.draw(c);
+    UI.txt(c, puzzle.help + '   [X] salir', 160, 213, '#6b6b7d', 8, 'center');
+    if (pStun > 0) { c.globalAlpha = 0.85; c.drawImage(Sprites.demon, 88 + R(8), 40 + R(8), 144, 144); c.globalAlpha = 1; UI.txt(c, 'NO PODÉS', 160, 200, '#e02020', 14, 'center'); }
+  }
+  function drawHUD() {
+    const cd = cars[car];
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, 18);
+    UI.txt(c, 'VAGÓN ' + (car + 1) + '/' + TOTAL, 6, 13, '#d9d9e3');
+    const s = Math.ceil(timeLeft), low = timeLeft < 15 || timeUp;
+    if (cd.solved) UI.txt(c, 'A SALVO', 120, 13, '#3fcf7a');
+    else UI.txt(c, (timeUp ? '00:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60)), 120, 13, low && Math.floor(t * 3) % 2 ? '#7a1010' : (low ? '#e03030' : '#d9d9e3'));
+    UI.txt(c, 'CORDURA', 178, 13, '#d9d9e3', 9);
+    c.strokeStyle = '#d9d9e3'; c.lineWidth = 1; c.strokeRect(236.5, 4.5, 76, 9);
+    c.fillStyle = sanity > 50 ? '#e8d44a' : sanity > 25 ? '#e08a2a' : '#d02020'; c.fillRect(238, 6, 73 * sanity / 100, 6);
+  }
+  function drawDialog() {
+    c.fillStyle = '#000'; c.fillRect(8, 164, 304, 68); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 165.5, 301, 65);
+    const L = dlg.lines[dlg.i], wl = wrap(L, 46); let rem = Math.floor(dlg.shown);
+    wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, 18, 184 + i * 14, '#fff', 10); });
+    if (dlg.shown >= L.length && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
+  }
+  function drawTitle() {
+    c.fillStyle = '#07070c'; c.fillRect(0, 0, W, H);
+    c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); c.drawImage(Sprites.demon, 200, 100, 96, 96); c.globalAlpha = 1;
+    UI.txt(c, 'JUANCA', 160, 78, '#d9d9e3', 30, 'center');
+    UI.txt(c, 'EL TREN DE LAS 3:33', 160, 100, '#b01830', 11, 'center');
+    if (Math.floor(t * 2) % 2 === 0) UI.txt(c, '[ Z ]  EMPEZAR', 160, 150, '#e8d44a', 12, 'center');
+    UI.txt(c, 'Flechas/WASD: mover · Z: hablar/aceptar · X: salir', 160, 200, '#6b6b7d', 8, 'center');
+    UI.txt(c, 'Resolvé el puzzle de cada vagón antes de que se acabe el tiempo.', 160, 214, '#6b6b7d', 8, 'center');
+    UI.txt(c, 'Si perdés la cordura... ellos vienen.', 160, 226, '#6b1020', 8, 'center');
+  }
+  function drawOver() {
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 7; i++) { c.globalAlpha = 0.5; c.drawImage(Sprites.demon, R(260), R(180), 48 + R(40), 48 + R(40)); }
+    c.globalAlpha = 1;
+    UI.txt(c, 'LA LOCURA TE ALCANZÓ', 160, 100, '#e02020', 18, 'center');
+    UI.txt(c, 'Los demonios ya no te dejan jugar.', 160, 124, '#d9d9e3', 10, 'center');
+    UI.txt(c, '[Z] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
+  }
+  function drawWin() {
+    c.fillStyle = '#05050a'; c.fillRect(0, 0, W, H);
+    UI.txt(c, 'EL TREN SE DETIENE', 160, 100, '#d9d9e3', 18, 'center');
+    UI.txt(c, 'Saliste. Con la cordura que te quedó.', 160, 124, '#8a8a9a', 10, 'center');
+    UI.txt(c, 'Cordura final: ' + Math.round(sanity) + '%', 160, 144, '#e8d44a', 10, 'center');
+    UI.txt(c, '[Z] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
+  }
+  function drawTrans() {
+    c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    UI.txt(c, 'VAGÓN ' + (car + 1), 160, 108, '#d9d9e3', 20, 'center');
+    UI.txt(c, cars[car].title, 160, 130, '#b01830', 11, 'center');
+  }
+  function fx() {
+    if (sanity < 30) { c.fillStyle = 'rgba(130,0,0,' + ((30 - sanity) / 120) + ')'; c.fillRect(0, 0, W, H); }
+    if (sanity < 70) { const n = Math.floor((70 - sanity) * 3); c.fillStyle = 'rgba(200,200,210,.35)'; for (let i = 0; i < n; i++) c.fillRect(R(W), R(H), 1, 1); }
+    if (sanity < 40 && Math.random() < 0.06) { const y = R(H - 20), h = 4 + R(14), dx = R(16) - 8; c.drawImage(cv, 0, y, W, h, dx, y, W, h); }
+    if (sanity < 50 && Math.random() < 0.01) { c.fillStyle = 'rgba(0,0,0,.7)'; c.fillRect(0, 0, W, H); }
+    if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + Math.min(1, flash * 3) + ')'; c.fillRect(0, 0, W, H); }
+  }
+  function draw() {
+    c.save(); c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+    const m = shake * 6 + (sanity < 45 && S !== 'title' ? (45 - sanity) / 45 * 1.5 : 0) + (S === 'trans' ? 1 : 0);
+    if (m > 0) c.translate((Math.random() - 0.5) * m, (Math.random() - 0.5) * m);
+    if (S === 'title') drawTitle();
+    else if (S === 'over') drawOver();
+    else if (S === 'win') drawWin();
+    else if (S === 'trans') drawTrans();
+    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); }
+    c.restore();
+    if (S !== 'title') fx();
+  }
+
+  let last = 0;
+  function loop(ts) { const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts; update(dt); draw(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
