@@ -11,7 +11,7 @@
   let demons = [], ghosts = [], whisper = { t: 0, s: '', x: 0, y: 0 }, whT = 6, spawnT = 1;
   let shake = 0, flash = 0, puzzle = null, pStun = 0, doorCd = 0, dlg = null, dlgDone = null;
   const held = { u: 0, d: 0, l: 0, r: 0 };
-  const P = { x: 18, y: 128, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0 };
+  const P = { x: 18, y: 128, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0, moving: false };
   const WH = ['no mires atrás', 'NO ESTÁS SOLO', 'ya casi', 'el tren no se detiene', 'te vieron', 'seguí... seguí...', 'nadie baja de este tren', 'están sentados a tu lado'];
   const FL = ['* Un asiento vacío. Está helado.', '* Alguien dejó un sombrero. No tiene dueño.', '* Manchas oscuras en la tela. Mejor no tocar.', '* Una ventanilla empañada. Alguien escribió AYUDA desde afuera.', '* El asiento todavía está tibio.', '* Un boleto viejo. El destino está tachado.', '* Oís una respiración... pero no hay nadie.', '* Un muñeco sin ojos. Te mira igual.'];
 
@@ -78,7 +78,7 @@
     Object.assign(P, { x: 18, y: 128, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
   }
   function retryCar() { sanity = 55; cars[car].solved = false; setupCar(); }
-  function say(lines, done) { dlg = { lines: lines.slice(), i: 0, shown: 0 }; dlgDone = done || null; S = 'dialog'; }
+  function say(lines, done, face) { dlg = { lines: lines.slice(), i: 0, shown: 0, face: face == null ? null : face }; dlgDone = done || null; S = 'dialog'; }
   function advance() {
     const L = dlg.lines[dlg.i];
     if (dlg.shown < L.length) { dlg.shown = L.length; return; }
@@ -91,10 +91,10 @@
     if (!puzzle) { puzzle = cd.make(); puzzle.win = onWin; puzzle.fail = onFail; }
     S = 'puzzle';
   }
-  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done); }
+  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, null, 6); }
   function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
   function nextCar() {
-    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }); return; }
+    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }, 7); return; }
     car++; sanity = Math.min(100, sanity + 5); setupCar();
   }
   const target = () => sanity < 30 ? Math.min(6, 1 + Math.floor((30 - sanity) / 5)) : 0;
@@ -112,7 +112,7 @@
   function interact() {
     const o = near(); if (!o) return;
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
-    else say(o.text);
+    else say(o.text, null, o.kind === 'ghost' ? 3 : null);
   }
 
   // ---------- update ----------
@@ -150,8 +150,8 @@
         if (Math.abs(dx) > Math.abs(dy)) P.dir = dx > 0 ? 'right' : 'left'; else if (dy) P.dir = dy > 0 ? 'down' : 'up';
         if (!blocked(P.x + dx, P.y)) P.x += dx;
         if (!blocked(P.x, P.y + dy)) P.y += dy;
-        P.ft += dt; P.fr = Math.floor(P.ft * 8) % 2;
-      }
+        P.ft += dt; P.fr = Math.floor(P.ft * 9) % 5; P.moving = true;
+      } else { P.moving = false; P.fr = 0; }
     }
     if (cd.solved && P.x >= 300) { nextCar(); return; }
     if (!cd.solved && P.x >= 292 && P.y >= 110 && P.y <= 146 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
@@ -210,6 +210,20 @@
     s.split(' ').forEach(w => { if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
     if (line) out.push(line); return out;
   }
+  function drawPlayer() {
+    const cx = Math.round(P.x + 4), fy = Math.round(P.y + 1);
+    if (!Art.ready) { c.drawImage(Sprites.player[P.dir][P.fr % 2], cx - 5, fy - 13); return; }
+    const mv = P.moving && P.stun <= 0;
+    let k, flip = false, bob = 0, sway = 0;
+    if (P.dir === 'down') { k = 'sd'; if (mv) { bob = P.fr % 2 ? -1 : 0; sway = [0, 1, 0, -1, 0][P.fr]; } }
+    else if (P.dir === 'up') k = mv ? 'u' + P.fr : 'su';
+    else { k = mv ? 'r' + P.fr : 'sr'; flip = P.dir === 'left'; }
+    const sz = Art.size(k), x = cx - sz[0] / 2 + sway, y = fy - sz[1] + bob;
+    if (flip) { c.save(); c.translate(cx * 2, 0); c.scale(-1, 1); Art.draw(c, k, x, y); c.restore(); }
+    else Art.draw(c, k, x, y);
+    if (P.stun > 0) Art.draw(c, 'i_ex', cx - 3, y - 12);
+    else if (whisper.t > 0) Art.draw(c, 'i_q', cx - 4, y - 12);
+  }
   function drawWorld() {
     const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
     c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
@@ -236,7 +250,7 @@
       }
     });
     demons.forEach(d => c.drawImage(Sprites.demon, Math.round(d.x), Math.round(d.y)));
-    c.drawImage(Sprites.player[P.dir][P.fr], Math.round(P.x - 1), Math.round(P.y - 12));
+    drawPlayer();
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
@@ -261,19 +275,30 @@
     const s = Math.ceil(timeLeft), low = timeLeft < 15 || timeUp;
     if (cd.solved) UI.txt(c, 'A SALVO', 120, 13, '#3fcf7a');
     else UI.txt(c, (timeUp ? '00:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60)), 120, 13, low && Math.floor(t * 3) % 2 ? '#7a1010' : (low ? '#e03030' : '#d9d9e3'));
+    Art.draw(c, 'i_heart', 164, 4);
     UI.txt(c, 'CORDURA', 178, 13, '#d9d9e3', 9);
     c.strokeStyle = '#d9d9e3'; c.lineWidth = 1; c.strokeRect(236.5, 4.5, 76, 9);
     c.fillStyle = sanity > 50 ? '#e8d44a' : sanity > 25 ? '#e08a2a' : '#d02020'; c.fillRect(238, 6, 73 * sanity / 100, 6);
   }
+  function faceKey() {
+    const typing = dlg.shown < dlg.lines[dlg.i].length, talk = typing && Math.floor(t * 8) % 2 === 1;
+    if (dlg.face != null) return 'e' + (dlg.face === 0 && talk ? 2 : dlg.face);
+    if (sanity < 25) return talk ? 'e4' : 'e3';
+    if (sanity < 55) return talk ? 'e2' : (Math.floor(t / 2) % 2 ? 'e1' : 'e5');
+    return talk ? 'e2' : 'e0';
+  }
   function drawDialog() {
     c.fillStyle = '#000'; c.fillRect(8, 164, 304, 68); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 165.5, 301, 65);
-    const L = dlg.lines[dlg.i], wl = wrap(L, 46); let rem = Math.floor(dlg.shown);
-    wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, 18, 184 + i * 14, '#fff', 10); });
+    const hasFace = Art.ready, tx = hasFace ? 76 : 18;
+    if (hasFace) { Art.draw(c, faceKey(), 17, 172); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
+    const L = dlg.lines[dlg.i], wl = wrap(L, hasFace ? 37 : 46); let rem = Math.floor(dlg.shown);
+    wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, tx, 184 + i * 14, '#fff', 10); });
     if (dlg.shown >= L.length && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
   }
   function drawTitle() {
     c.fillStyle = '#07070c'; c.fillRect(0, 0, W, H);
-    c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); c.drawImage(Sprites.demon, 200, 100, 96, 96); c.globalAlpha = 1;
+    c.globalAlpha = 0.25 + 0.1 * Math.sin(t * 3); c.drawImage(Sprites.demon, Art.ready ? 14 : 200, 100, 96, 96); c.globalAlpha = 1;
+    if (Art.ready) Art.draw(c, 'big', 232, 104 + Math.round(Math.sin(t * 2)));
     UI.txt(c, 'JUANCA', 160, 78, '#d9d9e3', 30, 'center');
     UI.txt(c, 'EL TREN DE LAS 3:33', 160, 100, '#b01830', 11, 'center');
     if (Math.floor(t * 2) % 2 === 0) UI.txt(c, '[ Z ]  EMPEZAR', 160, 150, '#e8d44a', 12, 'center');
@@ -287,6 +312,7 @@
     c.globalAlpha = 1;
     UI.txt(c, 'LA LOCURA TE ALCANZÓ', 160, 100, '#e02020', 18, 'center');
     UI.txt(c, 'Los demonios ya no te dejan jugar.', 160, 124, '#d9d9e3', 10, 'center');
+    if (Art.ready) { const s = Art.size('pFace'); Art.draw(c, 'pFace', 160 - s[0] / 2, 186 - s[1] - 4 + Math.round(Math.sin(t * 5))); }
     UI.txt(c, '[Z] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
   }
   function drawWin() {
@@ -294,6 +320,7 @@
     UI.txt(c, 'EL TREN SE DETIENE', 160, 100, '#d9d9e3', 18, 'center');
     UI.txt(c, 'Saliste. Con la cordura que te quedó.', 160, 124, '#8a8a9a', 10, 'center');
     UI.txt(c, 'Cordura final: ' + Math.round(sanity) + '%', 160, 144, '#e8d44a', 10, 'center');
+    if (Art.ready) Art.draw(c, 'pSit', 16, 196 - Art.size('pSit')[1]);
     UI.txt(c, '[Z] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
   }
   function drawTrans() {
