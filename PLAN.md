@@ -20,10 +20,15 @@
 ## 📌 Bloque de traspaso (actualizar siempre al terminar de trabajar)
 
 - **Última actualización:** 2026-12-19 · Claude (sesión de @teamblue4ever677-star)
-- **Estado actual:** solo existe `PLAN.md`. Todavía no hay código.
-- **Lo próximo que hay que hacer:** Fase 0 → `README.md` y estructura de carpetas; después Fase 1 (motor base: `index.html`, game loop, controles).
+- **Estado actual:** **hay una primera versión jugable completa** (título → 7 vagones con puzzles → final, con cordura, demonios y game over). Pasó chequeo de sintaxis y una prueba de humo automática (DOM simulado), pero **nadie la jugó todavía en un navegador real**.
+- **Lo próximo que hay que hacer (en orden):**
+  1. Abrir `index.html` y **jugarlo entero** buscando bugs (colisiones, textos cortados, puzzles imposibles).
+  2. Balancear tiempos y pérdida de cordura (ver `time:` de cada vagón en `src/game.js` → `buildCars`, y `target()` / `hurt()` para los demonios).
+  3. Publicar en GitHub Pages (Settings → Pages → rama `main`, carpeta `/root`).
+  4. Mejoras de la sección "Ideas pendientes" más abajo.
 - **Quedó a medias:** nada.
-- **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo (aún no subió nada a `main` al momento de esta actualización). Higgsfield no está conectado; los sprites se dibujan por código.
+- **Dónde está cada cosa:** `src/game.js` (motor, cordura, demonios, vagones, interfaz) · `src/puzzles.js` (los 6 puzzles + `Chain`) · `src/sprites.js` (jugador y demonio) · `src/audio.js` (sonido procedural).
+- **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo (no había subido nada a `main` hasta ahora). Higgsfield no está conectado; los sprites se dibujan por código. Las pistas de los puzzles se generan al azar en cada partida.
 
 ## Concepto
 
@@ -42,7 +47,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 - **Resolución:** 320×240 escalada con `image-rendering: pixelated`.
 - **Arte:** sprites pixel-art dibujados por código (matrices de píxeles). Higgsfield no está conectado a esta sesión; si se conecta, se pueden reemplazar los sprites.
 - **Audio:** Web Audio API (sonidos generados proceduralmente, sin archivos externos).
-- **Estructura prevista:** `index.html`, `src/` (motor, cordura, vagones, puzzles), `assets/` (sprites/sonidos si hiciera falta).
+- **Estructura:** `index.html`, `src/sprites.js`, `src/audio.js`, `src/puzzles.js`, `src/game.js` (scripts clásicos, sin módulos, para que abra con doble clic).
 
 ## Lista de pasos
 
@@ -50,58 +55,76 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 - [x] Ubicar el repo `juanca` (teamblue4ever677-star/juanca)
 - [x] Crear este `PLAN.md` y subirlo al repo
 - [x] Agregar reglas de colaboración y bloque de traspaso al plan
-- [ ] Crear `README.md` con cómo jugar y cómo correrlo
-- [ ] Estructura de carpetas (`src/`, `assets/`)
+- [x] Crear `README.md` con cómo jugar y cómo correrlo
+- [x] Estructura de carpetas (`src/`) — *`assets/` no hizo falta: todo se genera por código*
 
 ### Fase 1 — Motor base
-- [ ] `index.html` + canvas escalado pixel-perfect
-- [ ] Game loop (update/render con delta time)
-- [ ] Entrada de teclado (flechas/WASD, Z/Enter = interactuar, X/Esc = cancelar)
-- [ ] Máquina de estados (título, juego, diálogo, puzzle, game over)
-- [ ] Colisiones con paredes/objetos
+- [x] `index.html` + canvas escalado pixel-perfect
+- [x] Game loop (update/render con delta time)
+- [x] Entrada de teclado (flechas/WASD, Z/Enter/Espacio = interactuar, X/Esc = cancelar)
+- [x] Máquina de estados (título, transición, juego, diálogo, puzzle, game over, final)
+- [x] Colisiones con paredes/objetos
 
 ### Fase 2 — Interfaz estilo Undertale
-- [ ] Caja de diálogo con texto letra por letra
-- [ ] HUD: barra de cordura, temporizador del vagón, número de vagón
-- [ ] Pantalla de título y de game over
+- [x] Caja de diálogo con texto letra por letra
+- [x] HUD: barra de cordura, temporizador del vagón, número de vagón
+- [x] Pantalla de título y de game over
 
 ### Fase 3 — Sistema de cordura y terror
-- [ ] Variable de cordura (0–100) y reglas de pérdida/recuperación
-- [ ] Efectos por umbral: viñeta, ruido, temblor, texto corrupto, parpadeos
-- [ ] Demonios acosadores (aparecen, persiguen, bloquean el movimiento e interrumpen puzzles)
-- [ ] Game over por acoso (jugar se vuelve imposible)
-- [ ] Reinicio del vagón / de la partida
+- [x] Variable de cordura (0–100) y reglas de pérdida/recuperación
+- [x] Efectos por umbral: viñeta, ruido, temblor, texto corrupto, parpadeos
+- [x] Demonios acosadores (aparecen, persiguen, bloquean el movimiento e interrumpen puzzles)
+- [x] Game over por acoso (jugar se vuelve imposible)
+- [x] Reinicio del vagón / de la partida
 
 ### Fase 4 — Vagones y puzzles
-- [ ] Vagón 1 — Tutorial: secuencia de luces/símbolos (tipo Simon)
-- [ ] Vagón 2 — Candado de combinación con pistas escondidas en el vagón
-- [ ] Vagón 3 — Ordenar asientos/pasajeros según pistas
-- [ ] Vagón 4 — Conectar cables/tuberías
-- [ ] Vagón 5 — Reloj: poner la hora correcta con pistas
-- [ ] Vagón 6 — Espejos: encontrar la diferencia con el reflejo
-- [ ] Vagón 7 — Final: el conductor (puzzle combinado) y desenlace
-- [ ] Transiciones entre vagones (puerta, traqueteo)
+- [x] Vagón 1 — Tutorial: secuencia de luces/símbolos (tipo Simon)
+- [x] Vagón 2 — Candado de combinación con pistas escondidas en el vagón
+- [x] Vagón 3 — Ordenar asientos/pasajeros según pistas
+- [x] Vagón 4 — Conectar cables/tuberías
+- [x] Vagón 5 — Reloj: poner la hora correcta con pistas
+- [x] Vagón 6 — Espejos: encontrar la diferencia con el reflejo
+- [x] Vagón 7 — Final: el conductor (puzzle combinado: Simon 6 + candado + espejo) y desenlace
+- [x] Transiciones entre vagones (pantalla con temblor "VAGÓN n")
 
 ### Fase 5 — Arte y sonido
-- [ ] Sprite del jugador (4 direcciones, 2 frames de caminata)
-- [ ] Sprites de demonios y pasajeros
-- [ ] Tiles del tren (piso, paredes, asientos, ventanas, puertas)
-- [ ] Ambiente sonoro: traqueteo del tren, drone, sonidos de susto
-- [ ] Sonido que se distorsiona con la cordura
+- [x] Sprite del jugador (4 direcciones, 2 frames de caminata)
+- [x] Sprites de demonios y pasajeros (demonio en sprite; pasajeros fantasma dibujados por código)
+- [x] Tiles del tren (piso, paredes, asientos, ventanas con paisaje en movimiento, puertas) — dibujados por código
+- [x] Ambiente sonoro: traqueteo del tren, drone, sonidos de susto
+- [x] Sonido que se distorsiona con la cordura
 
 ### Fase 6 — Pulido y publicación
+- [ ] Jugarlo entero en un navegador real y anotar bugs
 - [ ] Balance de tiempos y dificultad
-- [ ] Pruebas de cada puzzle (que sean resolubles)
+- [ ] Pruebas de cada puzzle (que sean resolubles) — *hecho solo por código (lógica de ganar/fallar); falta probarlos jugando*
 - [ ] Publicar en GitHub Pages
-- [ ] Actualizar README final
+- [ ] Actualizar README final (capturas, link al juego publicado)
 
 ## Agregados fuera del plan original
 
 - 2026-12-19 · Claude: sección **"Cómo colaborar"**, **Bloque de traspaso** y **Registro de trabajo** para coordinar con el amigo de @teamblue4ever677-star y poder retomar si Claude se queda sin tokens.
+- 2026-12-19 · Claude: **luz tipo linterna** (el vagón está a oscuras y solo se ve alrededor del jugador; el radio se achica con la cordura). Hay que explorar para encontrar las pistas.
+- 2026-12-19 · Claude: indicador `[Z]` sobre lo que se puede interactuar y brillo verde en la terminal del puzzle.
+- 2026-12-19 · Claude: **pasajeros fantasma** que aparecen en los asientos desde el vagón 2.
+- 2026-12-19 · Claude: alucinaciones (siluetas que aparecen un instante), **susurros** en pantalla, ojos rojos en las ventanas, controles invertidos con cordura muy baja.
+- 2026-12-19 · Claude: **sustos durante los puzzles** (los demonios te bloquean los controles un momento y te restan cordura).
+- 2026-12-19 · Claude: pantalla de **final** (el tren se detiene) con la cordura final.
+- 2026-12-19 · Claude: puzzle **`Chain`** (encadena varios puzzles) para el vagón final.
+- 2026-12-19 · Claude: pruebas de humo automáticas (chequeo de sintaxis + simulación sin navegador). No hay tests en el repo, solo se hicieron en la sesión.
+
+## 💡 Ideas pendientes (no están en el plan, para quien quiera sumar)
+
+- [ ] Controles táctiles para celular
+- [ ] Música/ambiente más elaborado
+- [ ] Reemplazar sprites por arte hecho en Higgsfield (conectar el conector primero)
+- [ ] Más puzzles por vagón o variantes aleatorias
+- [ ] Guardar progreso / récord de cordura
 
 ## 📝 Registro de trabajo (lo más nuevo arriba)
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
+| 2026-12-19 | Claude (@teamblue4ever677-star) | Primera versión jugable: motor, cordura, demonios, 7 vagones con puzzles, sprites y sonido. Chequeo de sintaxis y prueba de humo OK. Plan actualizado | `index.html`, `README.md`, `src/*.js`, `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Agregó reglas de colaboración, bloque de traspaso y registro al plan | `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Creó `PLAN.md` con concepto, decisiones técnicas y lista de pasos | `PLAN.md` |
