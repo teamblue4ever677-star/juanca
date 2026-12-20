@@ -12,10 +12,10 @@ Abrí `index.html` en el navegador (no hace falta instalar nada). También se pu
 | Tecla | Acción |
 |---|---|
 | Flechas / WASD | Moverte (y mover cursores en los puzzles) |
-| Z / Enter / Espacio | Interactuar, aceptar, avanzar el texto |
+| E / Enter / Espacio | Interactuar, aceptar, avanzar el texto |
 | X / Esc | Salir de un puzzle |
 
-**Tip:** el vagón está oscuro, solo ves alrededor tuyo. Revisá los asientos (Z): las pistas están escondidas ahí.
+**Tip:** el vagón está oscuro, solo ves alrededor tuyo. Revisá los asientos (E): las pistas están escondidas ahí.
 La terminal verde es el puzzle.
 
 ## Estructura

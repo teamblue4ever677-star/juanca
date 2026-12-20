@@ -104,7 +104,7 @@
 
   // ---------- colisiones / interacción ----------
   function blocked(x, y) {
-    const cd = cars[car], inDoor = cd.solved && y >= 114 && y <= 142, maxX = inDoor ? 318 : 296;
+    const cd = cars[car], inDoor = cd.solved && y >= 104 && y <= 150, maxX = inDoor ? 318 : 296;
     if (x < 12 || x > maxX || y < 64 || y > 200) return true;
     return cd.objs.some(o => x < o.x + o.w && x + 8 > o.x && y < o.y + o.h && y + 6 > o.y);
   }
@@ -156,6 +156,8 @@
         P.ft += dt; P.fr = Math.floor(P.ft * 10) % 4; P.moving = true;
       } else { P.moving = false; P.fr = 0; }
     }
+    // con la puerta abierta, si vas hacia la derecha el personaje se encamina solo al centro de la puerta
+    if (cd.solved && held.r && P.x > 250 && Math.abs(P.y - 128) > 1) { const ny = P.y + (128 - P.y) * Math.min(1, dt * 5); if (!blocked(P.x, ny)) P.y = ny; }
     if (cd.solved && P.x >= 300) { nextCar(); return; }
     if (!cd.solved && P.x >= 292 && P.y >= 110 && P.y <= 146 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
     const sp = 18 + Math.max(0, 30 - sanity) * 0.8;
@@ -277,7 +279,7 @@
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
     if (cd.solved) { c.fillStyle = 'rgba(60,255,140,.18)'; c.fillRect(300, 110, 20, 44); }
     const o = S === 'play' ? near() : null;
-    if (o && blink) UI.txt(c, '[Z]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
+    if (o && blink) UI.txt(c, '[E]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
     ghosts.forEach(g => {
       c.globalAlpha = 0.4;
       if (Art.ready) drawFeet('di' + g.k, Math.round(g.x + 8), Math.round(g.y + 24), false); else c.drawImage(Sprites.demon, g.x, g.y);
@@ -331,8 +333,8 @@
     if (Art.ready) Art.draw(c, 'big', 232, 104 + Math.round(Math.sin(t * 2)));
     UI.txt(c, 'JUANCA', 160, 78, '#d9d9e3', 30, 'center');
     UI.txt(c, 'EL TREN DE LAS 3:33', 160, 100, '#b01830', 11, 'center');
-    if (Math.floor(t * 2) % 2 === 0) UI.txt(c, '[ Z ]  EMPEZAR', 160, 150, '#e8d44a', 12, 'center');
-    UI.txt(c, 'Flechas/WASD: mover · Z: hablar/aceptar · X: salir', 160, 200, '#6b6b7d', 8, 'center');
+    if (Math.floor(t * 2) % 2 === 0) UI.txt(c, '[ E ]  EMPEZAR', 160, 150, '#e8d44a', 12, 'center');
+    UI.txt(c, 'Flechas/WASD: mover · E: hablar/aceptar · X: salir', 160, 200, '#6b6b7d', 8, 'center');
     UI.txt(c, 'Resolvé el puzzle de cada vagón antes de que se acabe el tiempo.', 160, 214, '#6b6b7d', 8, 'center');
     UI.txt(c, 'Si perdés la cordura... ellos vienen.', 160, 226, '#6b1020', 8, 'center');
   }
@@ -343,7 +345,7 @@
     UI.txt(c, 'LA LOCURA TE ALCANZÓ', 160, 100, '#e02020', 18, 'center');
     UI.txt(c, 'Los demonios ya no te dejan jugar.', 160, 124, '#d9d9e3', 10, 'center');
     if (Art.ready) { const s = Art.size('pKnees'); Art.draw(c, 'pKnees', 160 - s[0] / 2, 186 - s[1] - 4 + Math.round(Math.sin(t * 5))); }
-    UI.txt(c, '[Z] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
+    UI.txt(c, '[E] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
   }
   function drawWin() {
     c.fillStyle = '#05050a'; c.fillRect(0, 0, W, H);
@@ -351,7 +353,7 @@
     UI.txt(c, 'Saliste. Con la cordura que te quedó.', 160, 124, '#8a8a9a', 10, 'center');
     UI.txt(c, 'Cordura final: ' + Math.round(sanity) + '%', 160, 144, '#e8d44a', 10, 'center');
     if (Art.ready) Art.draw(c, 'pFront', 24, 196 - Art.size('pFront')[1]);
-    UI.txt(c, '[Z] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
+    UI.txt(c, '[E] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
   }
   function drawTrans() {
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
