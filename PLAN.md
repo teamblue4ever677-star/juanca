@@ -19,14 +19,14 @@
 
 ## 📌 Bloque de traspaso (actualizar siempre al terminar de trabajar)
 
-- **Última actualización:** 2026-12-19 · Claude (sesión de @teamblue4ever677-star) · rama `feature/claude-sprites-personaje`
+- **Última actualización:** 2026-12-20 · Claude (sesión de @teamblue4ever677-star) · todo en `main`
 - **Estado actual:** **hay una primera versión jugable completa** (título → 7 vagones con puzzles → final, con cordura, demonios y game over). Pasó chequeo de sintaxis y una prueba de humo automática (DOM simulado), pero **nadie la jugó todavía en un navegador real**.
 - **Lo próximo que hay que hacer (en orden):**
   1. Abrir `index.html` y **jugarlo entero** buscando bugs (colisiones, textos cortados, puzzles imposibles).
   2. Balancear tiempos y pérdida de cordura (ver `time:` de cada vagón en `src/game.js` → `buildCars`, y `target()` / `hurt()` para los demonios).
   3. Publicar en GitHub Pages (Settings → Pages → rama `main`, carpeta `/root`).
   4. Mejoras de la sección "Ideas pendientes" más abajo.
-- **Quedó a medias:** nada. **Arte nuevo (rama `feature/claude-sprites-personaje`, falta Pull Request a `main`):** el protagonista usa los modelos hechos con ChatGPT (sprite caminando en 3 direcciones, retratos con 8 expresiones en los diálogos, íconos y poses en título/game over/final). Todo va en un solo atlas PNG embebido en `src/assets.js` (no hace falta servidor). Si falla la carga, el juego usa los sprites dibujados por código.
+- **Quedó a medias:** nada. **Arte del protagonista (ya en `main`, segundo diseño de ChatGPT con buzo negro):** caminata de lado de 8 frames (de frente y de espaldas usa el sprite parado con balanceo), retratos con 7 expresiones en los diálogos, íconos y poses en título/game over/final. Todo va en un solo atlas PNG embebido en `src/assets.js` (no hace falta servidor). Si falla la carga, el juego usa los sprites dibujados por código.
 - **Dónde está cada cosa:** `src/assets.js` (atlas de arte generado, no editar a mano) · `src/game.js` (motor, cordura, demonios, vagones, interfaz) · `src/puzzles.js` (los 6 puzzles + `Chain`) · `src/sprites.js` (jugador y demonio) · `src/audio.js` (sonido procedural).
 - **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo (no había subido nada a `main` hasta ahora). Higgsfield no está conectado; los sprites se dibujan por código. Las pistas de los puzzles se generan al azar en cada partida.
 
@@ -113,14 +113,15 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 - 2026-12-19 · Claude: puzzle **`Chain`** (encadena varios puzzles) para el vagón final.
 - 2026-12-19 · Claude: pruebas de humo automáticas (chequeo de sintaxis + simulación sin navegador). No hay tests en el repo, solo se hicieron en la sesión.
 
-- 2026-12-19 · Claude: **arte del protagonista** (modelos de ChatGPT) integrado: sprite de 4 direcciones con ciclo de 5 frames (de frente se anima con balanceo porque la hoja frontal no se pudo recortar limpia), contorno claro para verlo en la oscuridad, retrato en las cajas de diálogo con expresión según cordura (boca que habla, miedo, sonrisa al resolver), corazón en el HUD, íconos `!` (golpe de demonio) y `?` (susurro), pose en título, game over y final.
+- 2026-12-20 · Claude: **arte del protagonista** (modelos de ChatGPT, segundo diseño) integrado: caminata de lado de 8 frames, de frente y de espaldas con balanceo (la hoja no trae esas caminatas; si se generan con fondo de un solo color, se pueden sumar), contorno claro para verlo en la oscuridad, retrato en las cajas de diálogo con expresión según cordura (boca que habla, miedo, sonrisa al resolver), corazón en el HUD, íconos `!` (golpe de demonio) y `?` (susurro), pose en título, game over y final.
 
 ## 💡 Ideas pendientes (no están en el plan, para quien quiera sumar)
 
 - [ ] Controles táctiles para celular
 - [ ] Música/ambiente más elaborado
 - [ ] Arte de los demonios, pasajeros y vagones con el mismo estilo del protagonista (los demonios siguen siendo los dibujados por código)
-- [ ] Usar las otras expresiones/poses (`pLie`, `pCrouch`, `pQ`, `i_play`, `i_q2`, `i_bubble`) que ya están en el atlas pero sin uso
+- [ ] Usar los íconos del atlas que quedaron sin uso (`i_play`, `i_q2`, `i_bubble`)
+- [ ] Caminata de frente y de espaldas con animación real (hoy usa el sprite parado con balanceo)
 - [ ] Más puzzles por vagón o variantes aleatorias
 - [ ] Guardar progreso / récord de cordura
 
@@ -128,7 +129,8 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
-| 2026-12-19 | Claude (@teamblue4ever677-star) | Integró el arte del protagonista (sprites, retratos con expresiones, íconos, poses) en rama `feature/claude-sprites-personaje`. Probado en jsdom + canvas (sin errores); falta jugarlo en navegador real | `src/assets.js` (nuevo), `src/game.js`, `index.html`, `README.md`, `PLAN.md` |
+| 2026-12-20 | Claude (@teamblue4ever677-star) | Cambió el arte al segundo diseño de ChatGPT (buzo negro): caminata de 8 frames, 7 retratos, poses nuevas. Subido directo a `main`. Probado en jsdom + canvas (sin errores); falta jugarlo en navegador real | `src/assets.js`, `src/game.js`, `PLAN.md` |
+| 2026-12-19 | Claude (@teamblue4ever677-star) | Integró el primer diseño del protagonista (sprites, retratos, íconos, poses) vía Pull Request #1 | `src/assets.js` (nuevo), `src/game.js`, `index.html`, `README.md`, `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Primera versión jugable: motor, cordura, demonios, 7 vagones con puzzles, sprites y sonido. Chequeo de sintaxis y prueba de humo OK. Plan actualizado | `index.html`, `README.md`, `src/*.js`, `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Agregó reglas de colaboración, bloque de traspaso y registro al plan | `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Creó `PLAN.md` con concepto, decisiones técnicas y lista de pasos | `PLAN.md` |
