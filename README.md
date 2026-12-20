@@ -22,7 +22,8 @@ La terminal verde es el puzzle.
 
 ```
 index.html        página + canvas 320x240
-src/sprites.js    sprites pixel-art (jugador, demonio)
+src/sprites.js    sprites dibujados por código (demonio y respaldo del jugador)
+src/assets.js     arte del protagonista (atlas PNG embebido, hecho con ChatGPT)
 src/audio.js      sonido procedural (Web Audio)
 src/puzzles.js    los puzzles (Simon, candado, pasajeros, cables, reloj, espejo)
 src/game.js       motor, cordura, demonios, vagones, interfaz
