@@ -91,10 +91,10 @@
     if (!puzzle) { puzzle = cd.make(); puzzle.win = onWin; puzzle.fail = onFail; }
     S = 'puzzle';
   }
-  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, null, 6); }
+  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, null, 4); }
   function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
   function nextCar() {
-    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }, 7); return; }
+    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }, 4); return; }
     car++; sanity = Math.min(100, sanity + 5); setupCar();
   }
   const target = () => sanity < 30 ? Math.min(6, 1 + Math.floor((30 - sanity) / 5)) : 0;
@@ -112,7 +112,7 @@
   function interact() {
     const o = near(); if (!o) return;
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
-    else say(o.text, null, o.kind === 'ghost' ? 3 : null);
+    else say(o.text, null, o.kind === 'ghost' ? 1 : null);
   }
 
   // ---------- update ----------
@@ -150,7 +150,7 @@
         if (Math.abs(dx) > Math.abs(dy)) P.dir = dx > 0 ? 'right' : 'left'; else if (dy) P.dir = dy > 0 ? 'down' : 'up';
         if (!blocked(P.x + dx, P.y)) P.x += dx;
         if (!blocked(P.x, P.y + dy)) P.y += dy;
-        P.ft += dt; P.fr = Math.floor(P.ft * 9) % 5; P.moving = true;
+        P.ft += dt; P.fr = Math.floor(P.ft * 12) % 8; P.moving = true;
       } else { P.moving = false; P.fr = 0; }
     }
     if (cd.solved && P.x >= 300) { nextCar(); return; }
@@ -215,8 +215,7 @@
     if (!Art.ready) { c.drawImage(Sprites.player[P.dir][P.fr % 2], cx - 5, fy - 13); return; }
     const mv = P.moving && P.stun <= 0;
     let k, flip = false, bob = 0, sway = 0;
-    if (P.dir === 'down') { k = 'sd'; if (mv) { bob = P.fr % 2 ? -1 : 0; sway = [0, 1, 0, -1, 0][P.fr]; } }
-    else if (P.dir === 'up') k = mv ? 'u' + P.fr : 'su';
+    if (P.dir === 'down' || P.dir === 'up') { k = P.dir === 'down' ? 'sd' : 'su'; if (mv) { bob = (P.fr >> 1) & 1 ? -1 : 0; sway = [0, 1, 1, 0, 0, -1, -1, 0][P.fr]; } }
     else { k = mv ? 'r' + P.fr : 'sr'; flip = P.dir === 'left'; }
     const sz = Art.size(k), x = cx - sz[0] / 2 + sway, y = fy - sz[1] + bob;
     if (flip) { c.save(); c.translate(cx * 2, 0); c.scale(-1, 1); Art.draw(c, k, x, y); c.restore(); }
@@ -283,8 +282,8 @@
   function faceKey() {
     const typing = dlg.shown < dlg.lines[dlg.i].length, talk = typing && Math.floor(t * 8) % 2 === 1;
     if (dlg.face != null) return 'e' + (dlg.face === 0 && talk ? 2 : dlg.face);
-    if (sanity < 25) return talk ? 'e4' : 'e3';
-    if (sanity < 55) return talk ? 'e2' : (Math.floor(t / 2) % 2 ? 'e1' : 'e5');
+    if (sanity < 25) return talk ? 'e6' : 'e1';
+    if (sanity < 55) return talk ? 'e2' : (Math.floor(t / 2) % 2 ? 'e1' : 'e3');
     return talk ? 'e2' : 'e0';
   }
   function drawDialog() {
@@ -312,7 +311,7 @@
     c.globalAlpha = 1;
     UI.txt(c, 'LA LOCURA TE ALCANZÓ', 160, 100, '#e02020', 18, 'center');
     UI.txt(c, 'Los demonios ya no te dejan jugar.', 160, 124, '#d9d9e3', 10, 'center');
-    if (Art.ready) { const s = Art.size('pFace'); Art.draw(c, 'pFace', 160 - s[0] / 2, 186 - s[1] - 4 + Math.round(Math.sin(t * 5))); }
+    if (Art.ready) { const s = Art.size('pKnees'); Art.draw(c, 'pKnees', 160 - s[0] / 2, 186 - s[1] - 4 + Math.round(Math.sin(t * 5))); }
     UI.txt(c, '[Z] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
   }
   function drawWin() {
@@ -320,7 +319,7 @@
     UI.txt(c, 'EL TREN SE DETIENE', 160, 100, '#d9d9e3', 18, 'center');
     UI.txt(c, 'Saliste. Con la cordura que te quedó.', 160, 124, '#8a8a9a', 10, 'center');
     UI.txt(c, 'Cordura final: ' + Math.round(sanity) + '%', 160, 144, '#e8d44a', 10, 'center');
-    if (Art.ready) Art.draw(c, 'pSit', 16, 196 - Art.size('pSit')[1]);
+    if (Art.ready) Art.draw(c, 'pStand', 24, 196 - Art.size('pStand')[1]);
     UI.txt(c, '[Z] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
   }
   function drawTrans() {
