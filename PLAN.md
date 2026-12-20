@@ -61,7 +61,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 ### Fase 1 — Motor base
 - [x] `index.html` + canvas escalado pixel-perfect
 - [x] Game loop (update/render con delta time)
-- [x] Entrada de teclado (flechas/WASD, Z/Enter/Espacio = interactuar, X/Esc = cancelar)
+- [x] Entrada de teclado (flechas/WASD, E/Enter/Espacio = interactuar, X/Esc = cancelar)
 - [x] Máquina de estados (título, transición, juego, diálogo, puzzle, game over, final)
 - [x] Colisiones con paredes/objetos
 
@@ -129,6 +129,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
+| 2026-12-20 | Claude (@teamblue4ever677-star) | **Arreglo:** no se podía pasar por la puerta verde al terminar un vagón (los pies tenían que estar entre y=114 y 142 y el sprite nuevo, más alto, hacía parecer que se estaba alineado); ahora el paso es más ancho y, con la puerta abierta y yendo a la derecha, el personaje se encamina solo al centro. **Tecla de interactuar: Z → E** (Enter y Espacio siguen). Probado en Chromium headless desde 6 alturas distintas | `src/game.js`, `src/puzzles.js`, `README.md`, `PLAN.md` |
 | 2026-12-20 | Claude (@teamblue4ever677-star) | Integró las hojas nuevas del protagonista (caminata 4×4, parado, 8 retratos) y de los demonios (caminata, sustos). Rama `feature/claude-arte-demonios` + Pull Request. Probado en Chromium headless (capturas de título, 4 direcciones, 8 expresiones, demonios, sustos, game over, final; sin errores de JS, también con el atlas desactivado); falta jugarlo entero en un navegador real | `src/assets.js`, `src/game.js`, `tools/build_atlas.py` (nuevo), `README.md`, `PLAN.md` |
 | 2026-12-20 | Claude (@teamblue4ever677-star) | Cambió el arte al segundo diseño de ChatGPT (buzo negro): caminata de 8 frames, 7 retratos, poses nuevas. Subido directo a `main`. Probado en jsdom + canvas (sin errores); falta jugarlo en navegador real | `src/assets.js`, `src/game.js`, `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Integró el primer diseño del protagonista (sprites, retratos, íconos, poses) vía Pull Request #1 | `src/assets.js` (nuevo), `src/game.js`, `index.html`, `README.md`, `PLAN.md` |
