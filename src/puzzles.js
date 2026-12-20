@@ -4,7 +4,7 @@ const Puzzles = (() => {
   const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = R(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const CM = { rojo: '#c0392b', azul: '#2e86c1', verde: '#27ae60', amarillo: '#d4ac0d' };
   const dirOf = k => ({ ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' })[k] || null;
-  const isAct = k => k === 'KeyZ' || k === 'Enter' || k === 'Space';
+  const isAct = k => k === 'KeyE' || k === 'Enter' || k === 'Space';
 
   // Texto con corrupción según cordura
   const UI = {
@@ -55,7 +55,7 @@ const Puzzles = (() => {
   }
 
   function Lock(code) {
-    const p = { title: 'CANDADO', help: '↑↓ cambia el número · ←→ elige · Z prueba', d: [0, 0, 0], sel: 0 };
+    const p = { title: 'CANDADO', help: '↑↓ cambia el número · ←→ elige · E prueba', d: [0, 0, 0], sel: 0 };
     p.key = k => {
       const d = dirOf(k);
       if (d === 'l') p.sel = (p.sel + 2) % 3;
@@ -78,7 +78,7 @@ const Puzzles = (() => {
   }
 
   function Order(sol) {
-    const p = { title: 'LOS PASAJEROS', help: '←→ mover · Z elegir y cambiar de lugar', cur: 0, held: -1 };
+    const p = { title: 'LOS PASAJEROS', help: '←→ mover · E elegir y cambiar de lugar', cur: 0, held: -1 };
     let arr; do { arr = shuf(sol); } while (arr.join() === sol.join());
     p.key = k => {
       const d = dirOf(k);
@@ -109,7 +109,7 @@ const Puzzles = (() => {
   function Wires(map) {
     const letters = ['A', 'B', 'C', 'D'], names = Object.keys(CM);
     const slots = shuf(names), conn = [-1, -1, -1, -1];
-    const p = { title: 'CABLES', help: '↑↓ elegir · Z conectar cable con color', l: 0, r: 0, mode: false };
+    const p = { title: 'CABLES', help: '↑↓ elegir · E conectar cable con color', l: 0, r: 0, mode: false };
     p.key = k => {
       const d = dirOf(k);
       if (!p.mode) {
@@ -146,7 +146,7 @@ const Puzzles = (() => {
   }
 
   function Clock(h, m) {
-    const p = { title: 'RELOJ DE LA ESTACIÓN', help: '↑↓ hora · ←→ minutos · Z confirmar', h: 12, m: 0 };
+    const p = { title: 'RELOJ DE LA ESTACIÓN', help: '↑↓ hora · ←→ minutos · E confirmar', h: 12, m: 0 };
     p.key = k => {
       const d = dirOf(k);
       if (d === 'u') p.h = p.h % 12 + 1; else if (d === 'd') p.h = (p.h + 10) % 12 + 1;
@@ -170,7 +170,7 @@ const Puzzles = (() => {
     for (let r = 0; r < rows; r++) { L.push([]); for (let c = 0; c < cols; c++) L[r].push(G[R(G.length)]); }
     for (let r = 0; r < rows; r++) { Rt.push([]); for (let c = 0; c < cols; c++) Rt[r].push(L[r][cols - 1 - c]); }
     const dr = R(rows), dc = R(cols); let nw; do { nw = G[R(G.length)]; } while (nw === Rt[dr][dc]); Rt[dr][dc] = nw;
-    const p = { title: 'EL ESPEJO', help: 'Flechas mover · Z marcar lo que NO coincide', cx: 0, cy: 0 };
+    const p = { title: 'EL ESPEJO', help: 'Flechas mover · E marcar lo que NO coincide', cx: 0, cy: 0 };
     p.key = k => {
       const d = dirOf(k);
       if (d === 'l') p.cx = (p.cx + cols - 1) % cols; else if (d === 'r') p.cx = (p.cx + 1) % cols;
