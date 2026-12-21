@@ -438,11 +438,25 @@
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
     c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
     for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
-    if (Props.ready) {   // puerta de la derecha (roja o verde) y, espejada, la de atrás
-      // paredes de las puntas del vagón, con la puerta metida adentro
+    if (Props.ready) {   // puertas: un hueco oscuro enmarcado con barras metálicas; la de la derecha se llena de una luz verde tenue cuando se abre
+      // paredes de las puntas del vagón
       [0, 302].forEach(x => { c.fillStyle = '#2b2638'; c.fillRect(x, 64, 18, 148); c.fillStyle = '#45405a'; c.fillRect(x ? x : 17, 64, 1, 148); });
-      Props.draw(c, cd.solved ? 3 : 2, 310, 170);
-      c.save(); c.translate(W, 0); c.scale(-1, 1); Props.draw(c, 2, 310, 170); c.restore();
+      // hueco oscuro con marco de barra metálica (derecha y, espejado, el de atrás)
+      const door = (x0, x1, side) => {   // x0..x1 = hueco; side = lado del pasillo donde va la barra vertical
+        c.fillStyle = '#04030a'; c.fillRect(x0, 100, x1 - x0, 54);
+        if (cd.solved && side === 'r') {   // luz verde tenue, que respira apenas
+          const a = 0.55 + 0.12 * Math.sin(t * 2);
+          const g = c.createRadialGradient(x1, 127, 2, x1, 127, 44);   // derrame suave de luz sobre el piso del pasillo
+          g.addColorStop(0, 'rgba(70,255,140,' + (a * 0.3).toFixed(3) + ')'); g.addColorStop(1, 'rgba(70,255,140,0)');
+          c.fillStyle = g; c.fillRect(x0 - 44, 84, 44, 86);
+          c.fillStyle = 'rgba(70,255,140,' + (a * 0.55).toFixed(3) + ')'; c.fillRect(x0, 100, x1 - x0, 54);
+        }
+        const bx = side === 'r' ? x0 - 3 : x1;   // barra vertical, del lado del pasillo
+        c.fillStyle = '#5b5f6e'; c.fillRect(bx, 97, 3, 60); c.fillRect(x0 - (side === 'r' ? 3 : 0), 97, x1 - x0 + 3, 3); c.fillRect(x0 - (side === 'r' ? 3 : 0), 154, x1 - x0 + 3, 3);
+        c.fillStyle = '#8d92a3'; c.fillRect(bx + (side === 'r' ? 0 : 2), 97, 1, 60); c.fillRect(x0 - (side === 'r' ? 3 : 0), 97, x1 - x0 + 3, 1);   // brillo
+        c.fillStyle = '#2f313b'; c.fillRect(bx + (side === 'r' ? 2 : 0), 100, 1, 54); c.fillRect(x0 - (side === 'r' ? 3 : 0), 156, x1 - x0 + 3, 1);   // sombra
+      };
+      door(303, 320, 'r'); door(0, 17, 'l');
     }
     cd.objs.forEach(o => {
       if (o.kind === 'terminal' && !Props.ready) {
