@@ -65,9 +65,13 @@
     Object.assign(o2[2], { kind: 'ghost', pax: 1, side: 0, girl: true });
     out.push({ title: 'La chica', story: true, time: 0, objs: o2,
       intro: ['* Vagón 2. El tren sigue igual de rápido.', '* Una chica viaja sentada, mirando el piso.'] });
-    // 3 — Pasajeros
-    const sol = shuf(cols);
-    out.push({ title: 'Los pasajeros', time: 110, intro: ['* Vagón 3. Hay que ordenar a los pasajeros en la fila.', '* Nadie habla. Pero dejaron notas.'], objs: lay(2, { 0: note(`El pasajero ${sol[0]} va más cerca del frente que el ${sol[1]}.`), 4: note(`El ${sol[1]} va delante del ${sol[2]}.`), 7: note(`El ${sol[2]} va delante del ${sol[3]}. Y el frente es la izquierda.`) }, 2), make: () => Puzzles.Order(sol), done: ['* Los pasajeros asienten a la vez. La puerta se abre.'] });
+    // 3 — Gente llorando, la chica del celular y los cables
+    const o3 = lay(3, {}, 0);
+    [0, 2, 4, 6, 7].forEach((i, n) => Object.assign(o3[i], { kind: 'ghost', pax: [0, 8, 4, 10, 11][n], side: n % 2, cry: true }));
+    Object.assign(o3[1], { kind: 'ghost', pax: 6, side: 1, phoneGirl: true });
+    o3[5].tools = true; o3[3].text = ['* Un tablero con cables, al lado de la puerta.'];
+    out.push({ title: 'Los cables', time: 150, needTool: true, ignored: 0, objs: o3, make: cutPuzzle,
+      intro: ['* Qué tren más raro.', '* Vagón 3. Hay mucha gente. Varios están llorando.'], done: ['* Un chasquido. La puerta se abre.', '* Guardás el alicate. Por las dudas.'] });
     // 4 — Cables
     const names = shuf(cols), map = { A: names[0], B: names[1], C: names[2], D: names[3] };
     out.push({ title: 'Los cables', time: 110, intro: ['* Vagón 4. Un tablero de cables cortados.', '* Cada cable tiene una letra. Hay que unirlo al color correcto.'], objs: lay(3, { 1: note(`A va al ${map.A}. B va al ${map.B}.`), 6: note(`C va al ${map.C}. D va al ${map.D}.`) }, 3), make: () => Puzzles.Wires(map), done: ['* Una chispa. Se prendieron las luces... por un segundo.'] });
@@ -102,7 +106,7 @@
     say(lines);
   }
   function talkGirl() {
-    const cd = cars[car], she = x => '* Chica: "' + x + '"', it = x => '* Demonio: "' + x + '"';
+    const cd = cars[car], she = x => '* Chica: "' + x + '"';
     if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
     say([she('Ah, hola. ¿Vos también vas hasta el final?'),
       she('Yo me levanto, tomo el tren, vuelvo, duermo. Ayer fue igual. Mañana creo que ya pasó.'),
@@ -110,11 +114,50 @@
       she('Si un día no subo, el asiento lo ocupa otro. Ni se va a enfriar.'),
       she('Perdón. No es nada. Es que nunca cambia nada.')], () => {
       cd.demon = true; Sfx.scare(); shake = 0.3;
-      say([it('¿Viste eso?'), she('No.')], () => {
+      say(['* "¿¡Viste eso!?"', she('No.')], () => {
         cd.demon = false;
         say(['* Hoy no he dormido bien.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
       });
     });
+  }
+  // cortar el cable que indica el manual: vale la primera regla que se cumpla
+  function cutPuzzle() {
+    const col = { R: '#d03040', Z: '#3060d0', V: '#30a050', A: '#e0c030', M: '#9040b0' }, keys = Object.keys(col);
+    const names = { R: 'rojo', Z: 'azul', V: 'verde', A: 'amarillo', M: 'violeta' };
+    const solve = w => {
+      const q = w.join(''), a = q.indexOf('VZV');
+      if (a >= 0 && q.indexOf('M', a + 3) >= 0) return 2;
+      const b = q.indexOf('RR'); if (b >= 0) return b + 1;
+      return w[6] === 'A' ? 0 : 3;
+    };
+    const rule = R(4); let w;
+    for (;;) {
+      w = Array.from({ length: 7 }, () => keys[R(5)]);
+      if (rule === 0) { const i = R(4); w.splice(i, 3, 'V', 'Z', 'V'); }
+      const q = w.join(''), a = q.indexOf('VZV');
+      const got = a >= 0 && q.indexOf('M', a + 3) >= 0 ? 0 : q.includes('RR') ? 1 : w[6] === 'A' ? 2 : 3;
+      if (got === rule) break;
+    }
+    const manual = ['Manual de cables para', 'puertas de un vagón', '', '1. Si hay verde, azul,', 'verde seguidos y más', 'abajo un violeta:', 'cortá el 3er cable.', '2. Si no, si hay dos', 'rojos seguidos: cortá', 'el segundo de ellos.', '3. Si no, si el último', 'es amarillo: cortá el 1º.', '4. Si no: cortá el 4º.'];
+    const p = { title: 'CABLES', help: '↑↓ elige · E corta', sel: 0 };
+    p.key = k => {
+      const d = Puzzles.dirOf(k);
+      if (d === 'u') p.sel = (p.sel + 6) % 7;
+      else if (d === 'd') p.sel = (p.sel + 1) % 7;
+      else if (isAct(k)) { if (p.sel === solve(w)) p.win(); else p.fail(); }
+    };
+    p.draw = c => {
+      w.forEach((k, i) => {
+        const y = 52 + i * 21;
+        c.fillStyle = col[k]; c.fillRect(24, y, 100, 5);
+        UI.txt(c, (i + 1) + '', 14, y + 6, '#d9d9e3', 9, 'center');
+        UI.txt(c, names[k], 74, y + 15, '#8a8a9a', 8, 'center');
+        if (i === p.sel) { c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(21.5, y - 3.5, 106, 12); UI.txt(c, '✂', 138, y + 7, '#e8d44a', 14, 'center'); }
+      });
+      c.fillStyle = '#d8d0b8'; c.fillRect(152, 49, 154, 154);
+      manual.forEach((l, i) => UI.txt(c, l, 156, 59 + i * 11, i < 2 ? '#7a1f1f' : '#1c1622', 9));
+    };
+    return p;
   }
   // golpe: negro, y después la imagen vuelve de a poco, borrosa
   function updateBlackout(dt) {
@@ -167,6 +210,10 @@
     const o = near(); if (!o) { if (cd.phone && !cd.solved) openPuzzle(); return; }
     if (o.elder) return talkElder();
     if (o.girl) return talkGirl();
+    if (o.cry) return say([['* Llora sin hacer ruido.', '* "No era mi parada...", repite entre lágrimas.', '* Se tapa la cara. No quiere que lo mires.', '* "¿Vos sabés cuánto falta?" No espera respuesta.'][R(4)]]);
+    if (o.phoneGirl) return say(++cd.ignored < 3 ? ['* La chica sigue mirando el celular.'] : ['* No creo que me vaya a responder.']);
+    if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Qué conveniente.']); }
+    if (o.kind === 'terminal' && cd.needTool && !cd.tool) return say(['* Un montón de cables. Sin una herramienta no puedo hacer nada.']);
     if (o.clue) cd.note = true;
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
     else say(o.text, null, o.kind === 'ghost' ? F.SURPRISE : null);
@@ -280,6 +327,12 @@
     return y;
   }
   // asiento (src/seats.js) y, si es un fantasma, el pasajero sentado encima (en un sillón doble se sienta de un lado)
+  // velo gris sobre el que llora, con lágrimas que caen
+  function drawCry(o) {
+    const x = Math.round(o.x + o.w / 2 + (o.side ? 14 : -14)), y = o.y < 128 ? 62 : 180;
+    c.fillStyle = 'rgba(150,150,160,.35)'; c.beginPath(); c.ellipse(x, y + (o.y < 128 ? 18 : 6), 10, o.y < 128 ? 22 : 12, 0, 0, 7); c.fill();
+    c.fillStyle = '#8fd0ff'; [-4, 4].forEach((d, i) => c.fillRect(x + d, y + 8 + Math.floor((t * 14 + i * 5) % 12), 1, 2));
+  }
   function drawSeat(o) {
     const cx = o.x + o.w / 2, gh = o.kind === 'ghost' && o.pax >= 0, dx = o.side ? 14 : -14;
     if (o.wall === 'top') {            // contra la pared de arriba: se ve de frente
@@ -358,7 +411,7 @@
     if (cd.code && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
     if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
     // el que está más abajo en la pantalla se dibuja delante
-    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => drawSeat(o) })) : [];
+    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry) drawCry(o); } })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
