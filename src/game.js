@@ -236,13 +236,9 @@
       return;
     }
     // contra la pared de abajo: mira al pasillo, así que se ve el respaldo y la espalda del pasajero
-    const x = Math.round(cx) - 31, y = 200;
-    c.fillStyle = '#4a1a26'; c.fillRect(x + 3, y - 7, 57, 7);
+    const x = Math.round(cx) - 31, y = 194;
     if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
-    c.fillStyle = '#0c0a10'; c.fillRect(x, y, 63, 18);
-    c.fillStyle = '#34303c'; c.fillRect(x + 1, y + 1, 61, 16);
-    c.fillStyle = '#4a1a26'; c.fillRect(x + 4, y + 4, 26, 11); c.fillRect(x + 33, y + 4, 26, 11);
-    c.fillStyle = '#0c0a10'; c.fillRect(x + 6, y + 18, 4, 3); c.fillRect(x + 53, y + 18, 4, 3);
+    Seats.draw(c, 'sBack', x, y);
   }
   // baranda horizontal con manijas que se mecen y caños verticales entre los bancos
   function drawRail(y, y0, y1) {
