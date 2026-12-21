@@ -107,12 +107,13 @@
   // ---------- colisiones / interacción ----------
   function blocked(x, y) {
     const cd = cars[car], inDoor = cd.solved && y >= 104 && y <= 150, maxX = inDoor ? 318 : 296;
-    if (x < 12 || x > maxX || y < 64 || y > 200) return true;
-    return cd.objs.some(o => x < o.x + o.w && x + 8 > o.x && y < o.y + o.h && y + 6 > o.y);
+    if (x < 12 || x > maxX || y < 93 || y > 190) return true;
+    return cd.objs.some(o => o.kind === 'terminal' && x < o.x + o.w && x + 8 > o.x && y < o.y + o.h && y + 6 > o.y);
   }
   function near() {
-    const bx = P.x - 8, by = P.y - 8;
-    return cars[car].objs.find(o => bx < o.x + o.w && bx + 24 > o.x && by < o.y + o.h && by + 22 > o.y) || null;
+    const px = P.x + 4, dist = o => Math.abs(o.x + o.w / 2 - px);
+    return cars[car].objs.filter(o => dist(o) < o.w / 2 + 8 && (o.y < 128 ? P.y < 106 : P.y > 176))
+      .sort((a, b) => dist(a) - dist(b))[0] || null;
   }
   function interact() {
     const o = near(); if (!o) return;
@@ -229,13 +230,13 @@
   function drawSeat(o) {
     const cx = o.x + o.w / 2, gh = o.kind === 'ghost' && o.pax >= 0, dx = o.side ? 14 : -14;
     if (o.wall === 'top') {            // contra la pared de arriba: se ve de frente
-      const sz = Seats.size(o.seat), base = o.y + o.h + 8;
+      const sz = Seats.size(o.seat), base = 92;
       Seats.draw(c, o.seat, cx - sz[0] / 2, base - sz[1]);
       if (gh) { const k = 'p' + o.pax, p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, base + 3 - p[1]); }
       return;
     }
     // contra la pared de abajo: mira al pasillo, así que se ve el respaldo y la espalda del pasajero
-    const x = Math.round(cx) - 31, y = o.y + 16;
+    const x = Math.round(cx) - 31, y = 200;
     c.fillStyle = '#4a1a26'; c.fillRect(x + 3, y - 7, 57, 7);
     if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
     c.fillStyle = '#0c0a10'; c.fillRect(x, y, 63, 18);
@@ -290,7 +291,7 @@
     c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
     c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
-    c.fillStyle = '#2b2a33'; c.fillRect(16, 108, 288, 52); c.fillStyle = '#6b5a1e'; c.fillRect(16, 108, 288, 1); c.fillRect(16, 159, 288, 1);
+    c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
     for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
     c.fillStyle = cd.solved ? '#2a7a4a' : '#5a1f1f'; c.fillRect(308, 114, 12, 36);
     c.fillStyle = '#0c0a10'; c.fillRect(0, 114, 6, 36);
@@ -305,8 +306,8 @@
       }
     });
     // el que está más abajo en la pantalla se dibuja delante
-    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y + o.h + 8, f: () => drawSeat(o) })) : [];
-    seatsDepth.push({ y: 103, f: () => drawRail(52, 52, 104) }, { y: 230, f: () => drawRail(166, 166, 214) });
+    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => drawSeat(o) })) : [];
+    seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
