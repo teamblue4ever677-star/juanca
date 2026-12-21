@@ -438,14 +438,16 @@
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
     c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
     for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
-    c.fillStyle = cd.solved ? '#2a7a4a' : '#5a1f1f'; c.fillRect(308, 114, 12, 36);
-    c.fillStyle = '#0c0a10'; c.fillRect(0, 114, 6, 36);
+    if (Props.ready) {   // puerta de la derecha (roja o verde) y, espejada, la de atrás
+      Props.draw(c, cd.solved ? 3 : 2, 303, 166);
+      c.save(); c.translate(W, 0); c.scale(-1, 1); Props.draw(c, 2, 311, 166); c.restore();
+    }
     cd.objs.forEach(o => {
-      if (o.kind === 'terminal') {
+      if (o.kind === 'terminal' && !Props.ready) {
         c.fillStyle = '#2a2f3a'; c.fillRect(o.x, o.y, o.w, o.h);
         c.fillStyle = cd.solved ? '#2f8f5a' : (blink ? '#3fcf7a' : '#1f5f3a'); c.fillRect(o.x + 3, o.y + 3, o.w - 6, 10);
         c.fillStyle = '#555a66'; c.fillRect(o.x + 4, o.y + 15, 3, 3); c.fillRect(o.x + 9, o.y + 15, 3, 3); c.fillRect(o.x + 14, o.y + 15, 3, 3);
-      } else if (!Seats.ready) {
+      } else if (o.kind !== 'terminal' && !Seats.ready) {
         if (o.kind === 'ghost') { c.fillStyle = '#3a3a4a'; c.fillRect(o.x + 6, o.y + 2, 14, 8); c.fillStyle = '#8a8a9a'; c.fillRect(o.x + 9, o.y - 6, 8, 8); c.fillStyle = '#07070c'; c.fillRect(o.x + 10, o.y - 3, 2, 2); c.fillRect(o.x + 14, o.y - 3, 2, 2); }
         c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
       }
@@ -455,12 +457,13 @@
     if (cd.keyCode && !cd.key) { c.fillStyle = 'rgba(110,255,110,' + (blink ? .22 : .1) + ')'; c.beginPath(); c.arc(200, 141, 11, 0, 7); c.fill(); if (Items.ready) Items.draw(c, 1, 192, 133); }
     // el que está más abajo en la pantalla se dibuja delante
     const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry && !Cry.ready) drawCry(o); } })) : [];
+    // tableros empotrados en la pared, por delante de la baranda
+    if (Props.ready) cd.objs.forEach(o => { if (o.kind === 'terminal') { const top = o.y < 128; seatsDepth.push({ y: top ? 92.6 : 231, f: () => Props.draw(c, cd.solved ? 1 : 0, o.x + o.w / 2, top ? 91 : 210) }); } });
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
-    if (cd.solved) { c.fillStyle = 'rgba(60,255,140,.18)'; c.fillRect(300, 110, 20, 44); }
     const o = S === 'play' ? near() : null;
     if (o && blink) UI.txt(c, '[E]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
     ghosts.forEach(g => {
