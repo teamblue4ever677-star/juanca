@@ -25,6 +25,8 @@ index.html        página + canvas 320x240
 src/sprites.js    sprites dibujados por código (respaldo si el atlas no carga)
 src/assets.js     arte del protagonista y de los demonios (atlas PNG embebido, hecho con ChatGPT)
 tools/build_atlas.py   genera src/assets.js a partir de las dos hojas de sprites
+src/seats.js      asientos y pasajeros sentados (atlas PNG embebido, hecho con ChatGPT)
+tools/build_seats.py   genera src/seats.js a partir de la hoja de asientos y los 12 pasajeros
 src/audio.js      sonido procedural (Web Audio)
 src/puzzles.js    los puzzles (Simon, candado, pasajeros, cables, reloj, espejo)
 src/game.js       motor, cordura, demonios, vagones, interfaz
