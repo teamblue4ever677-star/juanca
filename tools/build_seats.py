@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera src/seats.js (atlas PNG embebido en base64) con los ASIENTOS y los PASAJEROS SENTADOS.
 
-Uso:  python3 tools/build_seats.py HOJA_ASIENTOS.png CARPETA_PASAJEROS src/seats.js [preview.png]
+Uso:  python3 tools/build_seats.py HOJA_ASIENTOS.png CARPETA_PASAJEROS src/seats.js [preview.png] [HOJA_ESPALDAS.png]
 
 - HOJA_ASIENTOS.png : hoja de asientos con fondo transparente (7 piezas, 2 filas).
 - CARPETA_PASAJEROS : carpeta con 12 PNG sueltos (01_*.png ... 12_*.png), fondo transparente.
@@ -62,6 +62,24 @@ def pax_from_dir(folder):
     return {'p%d' % i: scaled(trim(Image.open(f).convert('RGBA')), SCALE) for i, f in enumerate(files)}
 
 
+def backs_from_sheet(path):
+    """Fila de arriba de la hoja: 7 personajes de espaldas (b0..b6), solo cabeza y torso."""
+    a = np.array(Image.open(path).convert('RGBA'))
+    lab, n = ndi.label(a[..., 3] > 40)
+    boxes = [(i + 1, sl) for i, sl in enumerate(ndi.find_objects(lab))
+             if sl[0].start < 100 and (lab[sl] == i + 1).sum() > 5000]
+    boxes.sort(key=lambda c: c[1][1].start)
+    if len(boxes) != 7:
+        raise SystemExit('Se esperaban 7 personajes de espaldas y encontré %d' % len(boxes))
+    out = {}
+    for k, (i, sl) in enumerate(boxes):
+        piece = a.copy()
+        piece[..., 3] = np.where(lab == i, piece[..., 3], 0)
+        im = trim(Image.fromarray(piece[sl]))
+        out['b%d' % k] = scaled(im.crop((0, 0, im.width, round(im.height * 0.72))), SCALE)
+    return out
+
+
 def pack(pieces, width=256, gap=1):
     """Acomoda las piezas en estantes (de las más altas a las más bajas)."""
     items = sorted(pieces.items(), key=lambda kv: -kv[1].height)
@@ -89,10 +107,12 @@ JS_TAIL = """';
 """
 
 
-def main(seats_png, pax_dir, out_js, preview=None):
+def main(seats_png, pax_dir, out_js, preview=None, backs=None):
     pieces = {}
     pieces.update(seats_from_sheet(seats_png))
     pieces.update(pax_from_dir(pax_dir))
+    if backs:
+        pieces.update(backs_from_sheet(backs))
     atlas, place = pack(pieces)
     buf = io.BytesIO()
     atlas.save(buf, 'PNG', optimize=True)
@@ -116,4 +136,5 @@ def main(seats_png, pax_dir, out_js, preview=None):
 if __name__ == '__main__':
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None)
+    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None,
+         sys.argv[5] if len(sys.argv) > 5 else None)
