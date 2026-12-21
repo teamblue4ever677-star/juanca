@@ -40,12 +40,14 @@
     const slot = i => i < 4 ? [40 + 70 * i, 80] : [40 + 70 * (i - 4), 170];
     const note = s => `* Entre los cojines hay una nota: "${s}"`;
     const lay = (term, clues, n) => {
-      const o = [];
+      const o = [], used = [];
+      const sk = () => R(2) ? 'sLove' : 'sChair';                                  // modelo de asiento (src/seats.js)
+      const pax = () => { let p; do p = R(12); while (used.includes(p) && used.length < 12); used.push(p); return p; };   // pasajero sin repetir en el vagón
       for (let i = 0; i < 8; i++) {
         const [x, y] = slot(i);
         if (i === term) o.push({ x: x + 3, y, w: 20, h: 20, kind: 'terminal', text: ['* Una terminal vieja. La pantalla parpadea en verde.'] });
-        else if (clues[i]) o.push({ x, y, w: 26, h: 18, kind: 'seat', text: [clues[i]] });
-        else { const gh = n >= 1 && R(3) === 0; o.push({ x, y, w: 26, h: 18, kind: gh ? 'ghost' : 'seat', text: [gh ? '* Un pasajero inmóvil. No respira. Te sigue con la mirada.' : FL[R(FL.length)]] }); }
+        else if (clues[i]) o.push({ x, y, w: 26, h: 18, kind: 'seat', seat: sk(), text: [clues[i]] });
+        else { const gh = n >= 1 && R(3) === 0; o.push({ x, y, w: 26, h: 18, kind: gh ? 'ghost' : 'seat', seat: sk(), pax: gh ? pax() : -1, side: R(2), text: [gh ? '* Un pasajero inmóvil. No respira. Te sigue con la mirada.' : FL[R(FL.length)]] }); }
       }
       return o;
     };
@@ -223,6 +225,15 @@
     else Art.draw(c, k, x, y);
     return y;
   }
+  // asiento (src/seats.js) y, si es un fantasma, el pasajero sentado encima (en un sillón doble se sienta de un lado)
+  function drawSeat(o) {
+    const sz = Seats.size(o.seat), cx = o.x + 13, base = o.y + o.h + 10;
+    Seats.draw(c, o.seat, cx - sz[0] / 2, base - sz[1]);
+    if (o.kind !== 'ghost' || o.pax < 0) return;
+    const k = 'p' + o.pax, ps = Seats.size(k), dx = o.seat === 'sLove' ? (o.side ? 1 : -1) * Math.round(sz[0] / 4) : 0;
+    Seats.draw(c, k, cx + dx - ps[0] / 2, base + 3 - ps[1]);
+  }
+
   function drawPlayer() {
     const cx = Math.round(P.x + 4), fy = Math.round(P.y + 1);
     if (!Art.ready) { c.drawImage(Sprites.player[P.dir][P.fr % 2], cx - 5, fy - 13); return; }
@@ -267,13 +278,14 @@
         c.fillStyle = '#2a2f3a'; c.fillRect(o.x, o.y, o.w, o.h);
         c.fillStyle = cd.solved ? '#2f8f5a' : (blink ? '#3fcf7a' : '#1f5f3a'); c.fillRect(o.x + 3, o.y + 3, o.w - 6, 10);
         c.fillStyle = '#555a66'; c.fillRect(o.x + 4, o.y + 15, 3, 3); c.fillRect(o.x + 9, o.y + 15, 3, 3); c.fillRect(o.x + 14, o.y + 15, 3, 3);
-      } else {
+      } else if (!Seats.ready) {
         if (o.kind === 'ghost') { c.fillStyle = '#3a3a4a'; c.fillRect(o.x + 6, o.y + 2, 14, 8); c.fillStyle = '#8a8a9a'; c.fillRect(o.x + 9, o.y - 6, 8, 8); c.fillStyle = '#07070c'; c.fillRect(o.x + 10, o.y - 3, 2, 2); c.fillRect(o.x + 14, o.y - 3, 2, 2); }
         c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
       }
     });
     // el que está más abajo en la pantalla se dibuja delante
-    [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) }))].sort((a, b) => a.y - b.y).forEach(o => o.f());
+    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y + o.h + 10, f: () => drawSeat(o) })) : [];
+    [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
