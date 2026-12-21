@@ -54,7 +54,12 @@
     const num = () => 1 + R(9);
     const out = [];
     // 1 — Simon
-    out.push({ title: 'El panel', time: 80, intro: ['* Vagón 1. Las luces parpadean. El tren no se detiene.', '* En la pared hay un panel con símbolos. Quizá abra la puerta del fondo.'], objs: lay(2, {}, 0), make: () => Puzzles.Simon(4), done: ['* Click. La puerta del fondo se abrió.'] });
+    const c1 = [num(), num(), num()];
+    const o1 = lay(-1, { 6: note('Mi primer número es el ' + c1[0] + '.') }, 0);
+    Object.assign(o1[1], { kind: 'ghost', pax: 3, side: 1, elder: true });
+    o1[6].clue = true;
+    out.push({ title: 'El anciano', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
+      intro: ['* El traqueteo te despierta. Estás en un subte que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
     // 2 — Candado
     const code = [num(), num(), num()];
     out.push({ title: 'El candado', time: 100, intro: ['* Vagón 2. Hay un candado de tres números en la terminal.', '* Seguro alguien escondió el código en este vagón.'], objs: lay(2, { 0: note('El primer número es el ' + code[0]), 5: note('El segundo número es el ' + code[1]), 7: note('El tercero es el ' + code[2]) }, 1), make: () => Puzzles.Lock(code), done: ['* El candado cae al piso. La puerta se abre.'] });
@@ -77,6 +82,30 @@
   }
 
   // ---------- flujo ----------
+  const ADVICE = ['Quien corre detrás del tren descubre que tiene piernas. Quien lo alcanza, que no sabía adónde iba.', 'Una puerta cerrada es solo una pared con ambiciones.', 'No mires la hora, muchacho. Ella tampoco te mira a vos.', 'El que se sienta del lado de la ventana cree que elige el paisaje.', 'La sopa enseña paciencia. El tenedor, humildad.', 'Todos bajan en alguna estación. Lo raro es subir.'];
+  function talkElder() {
+    const cd = cars[car], v = x => '* "' + x + '"', k = cd.code;
+    if (cd.gave) return say([v('Ya te lo dije: ' + k[1] + ' y ' + k[2] + '. En ese orden, después del tuyo.')]);
+    if (cd.note) {
+      cd.gave = true;
+      return say(cd.hit ? ['* El anciano no te mira.', v(k[1] + ' y ' + k[2] + '. Tomalos y dejá que el silencio haga lo suyo.')]
+        : [v('Ah, encontraste un número. Uno solo siempre se siente incompleto.'), v('Los que le faltan son ' + k[1] + ' y ' + k[2] + '. Como los calcetines, nunca vienen solos.')]);
+    }
+    if (cd.hit) return say(['* No debería seguir hablándole.']);
+    cd.talk++;
+    if (cd.talk >= 5) return say([v('Te lo advertí.')], () => { S = 'blackout'; tt = 0; cd.hit = true; Sfx.scare(); });
+    const lines = [v(ADVICE.splice(R(ADVICE.length), 1)[0] || 'Ya no me quedan consejos.')];
+    if (cd.talk === 3) lines.push(v('Se me está acabando la paciencia, muchacho.'));
+    if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
+    say(lines);
+  }
+  // golpe: negro, y después la imagen vuelve de a poco, borrosa
+  function updateBlackout(dt) {
+    tt += dt;
+    const k = Math.max(0, Math.min(1, (tt - 2) / 3));
+    c.canvas.style.filter = tt < 5 ? `brightness(${k}) blur(${(1 - k) * 8}px)` : '';
+    if (tt >= 5) { S = 'play'; hurt(10); say(['* ...', '* ¿Cuánto tiempo pasó? Te duele la cabeza.']); }
+  }
   function newGame() { cars = buildCars(); car = 0; sanity = 100; setupCar(); }
   function setupCar() {
     const cd = cars[car]; timeLeft = cd.time; timeUp = false; demons = []; ghosts = []; puzzle = null; pStun = 0; doorCd = 2;
@@ -116,7 +145,11 @@
       .sort((a, b) => dist(a) - dist(b))[0] || null;
   }
   function interact() {
-    const o = near(); if (!o) return;
+    const cd = cars[car];
+    if (cd.story && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
+    const o = near(); if (!o) { if (cd.phone && !cd.solved) openPuzzle(); return; }
+    if (o.elder) return talkElder();
+    if (o.clue) cd.note = true;
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
     else say(o.text, null, o.kind === 'ghost' ? F.SURPRISE : null);
   }
@@ -124,6 +157,7 @@
   // ---------- update ----------
   function tick(dt) {
     const cd = cars[car];
+    if (cd.story) return;
     if (!cd.solved) {
       timeLeft -= dt;
       if (timeLeft <= 0) {
@@ -190,7 +224,8 @@
       const L = dlg.lines[dlg.i], b = Math.floor(dlg.shown);
       dlg.shown = Math.min(L.length, dlg.shown + dt * 38);
       if (Math.floor(dlg.shown) > b && Math.floor(dlg.shown) % 3 === 0) Sfx.blip();
-    } else if (S === 'trans') { tt -= dt; if (tt <= 0) { S = 'play'; say(cars[car].intro); } }
+    } else if (S === 'blackout') updateBlackout(dt);
+    else if (S === 'trans') { tt -= dt; if (tt <= 0) { S = 'play'; say(cars[car].intro); } }
   }
 
   // ---------- entrada ----------
@@ -301,6 +336,7 @@
         c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
       }
     });
+    if (cd.story && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
     // el que está más abajo en la pantalla se dibuja delante
     const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => drawSeat(o) })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
@@ -330,9 +366,11 @@
     const cd = cars[car];
     c.fillStyle = '#000'; c.fillRect(0, 0, W, 18);
     UI.txt(c, 'VAGÓN ' + (car + 1) + '/' + TOTAL, 6, 13, '#d9d9e3');
-    const s = Math.ceil(timeLeft), low = timeLeft < 15 || timeUp;
-    if (cd.solved) UI.txt(c, 'A SALVO', 120, 13, '#3fcf7a');
-    else UI.txt(c, (timeUp ? '00:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60)), 120, 13, low && Math.floor(t * 3) % 2 ? '#7a1010' : (low ? '#e03030' : '#d9d9e3'));
+    if (!cars[car].story) {
+      const s = Math.ceil(timeLeft), low = timeLeft < 15 || timeUp;
+      if (cd.solved) UI.txt(c, 'A SALVO', 120, 13, '#3fcf7a');
+      else UI.txt(c, (timeUp ? '00:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60)), 120, 13, low && Math.floor(t * 3) % 2 ? '#7a1010' : (low ? '#e03030' : '#d9d9e3'));
+    }
     // corazoncito (late más rápido con poca cordura)
     c.fillStyle = sanity > 25 ? '#d02040' : (Math.floor(t * 6) % 2 ? '#d02040' : '#601020');
     [[1, 0, 2], [5, 0, 2], [0, 1, 8], [0, 2, 8], [1, 3, 6], [2, 4, 4], [3, 5, 2]].forEach(([dx, dy, w]) => c.fillRect(164 + dx, 4 + dy, w, 1));
