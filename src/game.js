@@ -60,9 +60,11 @@
     o1[6].clue = true;
     out.push({ title: 'El anciano', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
       intro: ['* El traqueteo te despierta. Estás en un subte que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
-    // 2 — Candado
-    const code = [num(), num(), num()];
-    out.push({ title: 'El candado', time: 100, intro: ['* Vagón 2. Hay un candado de tres números en la terminal.', '* Seguro alguien escondió el código en este vagón.'], objs: lay(2, { 0: note('El primer número es el ' + code[0]), 5: note('El segundo número es el ' + code[1]), 7: note('El tercero es el ' + code[2]) }, 1), make: () => Puzzles.Lock(code), done: ['* El candado cae al piso. La puerta se abre.'] });
+    // 2 — La chica (sin puzzle)
+    const o2 = lay(-1, {}, 0);
+    Object.assign(o2[2], { kind: 'ghost', pax: 1, side: 0, girl: true });
+    out.push({ title: 'La chica', story: true, time: 0, objs: o2,
+      intro: ['* Vagón 2. El tren sigue igual de rápido.', '* Una chica viaja sentada, mirando el piso.'] });
     // 3 — Pasajeros
     const sol = shuf(cols);
     out.push({ title: 'Los pasajeros', time: 110, intro: ['* Vagón 3. Hay que ordenar a los pasajeros en la fila.', '* Nadie habla. Pero dejaron notas.'], objs: lay(2, { 0: note(`El pasajero ${sol[0]} va más cerca del frente que el ${sol[1]}.`), 4: note(`El ${sol[1]} va delante del ${sol[2]}.`), 7: note(`El ${sol[2]} va delante del ${sol[3]}. Y el frente es la izquierda.`) }, 2), make: () => Puzzles.Order(sol), done: ['* Los pasajeros asienten a la vez. La puerta se abre.'] });
@@ -98,6 +100,21 @@
     if (cd.talk === 3) lines.push(v('Se me está acabando la paciencia, muchacho.'));
     if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
     say(lines);
+  }
+  function talkGirl() {
+    const cd = cars[car], she = x => '* Chica: "' + x + '"', it = x => '* Demonio: "' + x + '"';
+    if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
+    say([she('Ah, hola. ¿Vos también vas hasta el final?'),
+      she('Yo me levanto, tomo el tren, vuelvo, duermo. Ayer fue igual. Mañana creo que ya pasó.'),
+      she('Antes contaba las estaciones. Ahora no sé para qué.'),
+      she('Si un día no subo, el asiento lo ocupa otro. Ni se va a enfriar.'),
+      she('Perdón. No es nada. Es que nunca cambia nada.')], () => {
+      cd.demon = true; Sfx.scare(); shake = 0.3;
+      say([it('¿Viste eso?'), she('No.')], () => {
+        cd.demon = false;
+        say(['* Hoy no he dormido bien.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
+      });
+    });
   }
   // golpe: negro, y después la imagen vuelve de a poco, borrosa
   function updateBlackout(dt) {
@@ -146,9 +163,10 @@
   }
   function interact() {
     const cd = cars[car];
-    if (cd.story && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
+    if (cd.code && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
     const o = near(); if (!o) { if (cd.phone && !cd.solved) openPuzzle(); return; }
     if (o.elder) return talkElder();
+    if (o.girl) return talkGirl();
     if (o.clue) cd.note = true;
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
     else say(o.text, null, o.kind === 'ghost' ? F.SURPRISE : null);
@@ -310,6 +328,7 @@
     else c.drawImage(Sprites.demon, x - 8 * s * 4, y - 8 * s * 4, 16 * s * 4, 16 * s * 4);
     c.globalAlpha = 1;
   }
+  let seatsDemon = null;
   function drawWorld() {
     const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
     c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
@@ -336,11 +355,12 @@
         c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
       }
     });
-    if (cd.story && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
+    if (cd.code && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
+    if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
     // el que está más abajo en la pantalla se dibuja delante
     const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => drawSeat(o) })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
-    [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth].sort((a, b) => a.y - b.y).forEach(o => o.f());
+    [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
