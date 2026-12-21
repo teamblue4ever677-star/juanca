@@ -230,7 +230,7 @@
   }
   function near() {
     const px = P.x + 4, dist = o => Math.abs(o.x + o.w / 2 - px);
-    return cars[car].objs.filter(o => dist(o) < o.w / 2 + 8 && (o.y < 128 ? P.y < 106 : P.y > 176))
+    return cars[car].objs.filter(o => dist(o) < o.w / 2 + 8 && (o.y < 128 ? P.y < 106 : P.y > 168))
       .sort((a, b) => dist(a) - dist(b))[0] || null;
   }
   function interact() {
@@ -363,17 +363,26 @@
     c.fillStyle = 'rgba(150,150,160,.35)'; c.beginPath(); c.ellipse(x, y + (o.y < 128 ? 18 : 6), 10, o.y < 128 ? 22 : 12, 0, 0, 7); c.fill();
     c.fillStyle = '#8fd0ff'; [-4, 4].forEach((d, i) => c.fillRect(x + d, y + 8 + Math.floor((t * 14 + i * 5) % 12), 1, 2));
   }
+  // cuadro del que llora: filas 0 y 2 llorando; si el jugador se acerca, levanta la cabeza (1) o mira por encima del hombro (3)
+  function cryFrame(o, back) {
+    const near = Math.abs(P.x + 4 - o.x - o.w / 2) < 34 && (back ? P.y > 165 : P.y < 115);
+    o.look = Math.max(0, Math.min(3, (o.look || 0) + (near ? 0.07 : -0.07)));
+    const loop = Math.floor(t * 3 + o.x / 17) % 4;
+    return (back ? 8 : 0) + (o.look > 0 ? 4 + Math.floor(o.look) : loop);
+  }
   function drawSeat(o) {
     const cx = o.x + o.w / 2, gh = o.kind === 'ghost' && o.pax >= 0, dx = o.side ? 14 : -14;
     if (o.wall === 'top') {            // contra la pared de arriba: se ve de frente
       const sz = Seats.size(o.seat), base = 92;
       Seats.draw(c, o.seat, cx - sz[0] / 2, base - sz[1]);
-      if (gh) { const k = 'p' + o.pax, p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, base + 3 - p[1]); }
+      if (o.cry && Cry.ready) Cry.draw(c, cryFrame(o, false), cx + dx, base + 3);
+      else if (gh) { const k = 'p' + o.pax, p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, base + 3 - p[1]); }
       return;
     }
     // contra la pared de abajo: mira al pasillo, así que se ve el respaldo y la espalda del pasajero
     const x = Math.round(cx) - 31, y = 194;
-    if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
+    if (o.cry && Cry.ready) Cry.draw(c, cryFrame(o, true), cx + dx, y + 8);
+    else if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
     Seats.draw(c, 'sBack', x, y);
   }
   // baranda horizontal con manijas que se mecen y caños verticales entre los bancos
@@ -442,7 +451,7 @@
     if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
     if (cd.keyCode && !cd.key) { c.fillStyle = '#e8d44a'; c.fillRect(196, 138, 5, 5); c.fillRect(201, 140, 8, 2); c.fillRect(206, 142, 2, 2); }
     // el que está más abajo en la pantalla se dibuja delante
-    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry) drawCry(o); } })) : [];
+    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry && !Cry.ready) drawCry(o); } })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
