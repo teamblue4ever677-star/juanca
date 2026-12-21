@@ -195,8 +195,9 @@
     c.canvas.style.filter = tt < 5 ? `brightness(${k}) blur(${(1 - k) * 8}px)` : '';
     if (tt >= 5) { S = 'play'; hurt(10); say(['* ...', '* ¿Cuánto tiempo pasó? Te duele la cabeza.']); }
   }
+  let speaker = null;
   function newGame() { cars = buildCars(); car = 0; sanity = 100; setupCar(); }
-  function setupCar() {
+  function setupCar() { speaker = null;
     const cd = cars[car]; timeLeft = cd.time; timeUp = false; demons = []; ghosts = []; puzzle = null; pStun = 0; doorCd = 2;
     Object.assign(P, { x: 18, y: 128, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
   }
@@ -237,7 +238,9 @@
     const cd = cars[car];
     if (cd.code && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
     if (cd.keyCode && !cd.key && Math.hypot(P.x + 4 - 200, P.y - 140) < 16) { cd.key = true; Sfx.good(); return say(['* Una llave con un teclado diminuto. Pide cuatro números.', '* Se abre con E cuando no tengas nada cerca.'], openPuzzle); }
-    const o = near(); if (!o) { if ((cd.phone || cd.key) && !cd.solved) openPuzzle(); return; }
+    speaker = null;
+    const o = near(); if (o && o.kind === 'ghost') speaker = o;
+    if (!o) { if ((cd.phone || cd.key) && !cd.solved) openPuzzle(); return; }
     if (o.elder) return talkElder();
     if (o.girl) return talkGirl();
     if (o.cry) return say([['* Llora sin hacer ruido.', '* "No era mi parada...", repite entre lágrimas.', '* Se tapa la cara. No quiere que lo mires.', '* "¿Vos sabés cuánto falta?" No espera respuesta.'][R(4)]]);
@@ -447,9 +450,9 @@
         c.fillStyle = '#4a1a26'; c.fillRect(o.x, o.y + 6, o.w, o.h - 6); c.fillStyle = '#34121c'; c.fillRect(o.x, o.y, o.w, 6); c.fillStyle = '#1a0a10'; c.fillRect(o.x, o.y + o.h - 2, o.w, 2);
       }
     });
-    if (cd.code && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
+    if (cd.code && !cd.phone) { c.fillStyle = 'rgba(159,232,255,' + (blink ? .22 : .1) + ')'; c.beginPath(); c.arc(160, 141, 11, 0, 7); c.fill(); if (Items.ready) Items.draw(c, 0, 152, 133); }
     if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
-    if (cd.keyCode && !cd.key) { c.fillStyle = '#e8d44a'; c.fillRect(196, 138, 5, 5); c.fillRect(201, 140, 8, 2); c.fillRect(206, 142, 2, 2); }
+    if (cd.keyCode && !cd.key) { c.fillStyle = 'rgba(110,255,110,' + (blink ? .22 : .1) + ')'; c.beginPath(); c.arc(200, 141, 11, 0, 7); c.fill(); if (Items.ready) Items.draw(c, 1, 192, 133); }
     // el que está más abajo en la pantalla se dibuja delante
     const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry && !Cry.ready) drawCry(o); } })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
@@ -470,6 +473,17 @@
   }
   function drawPuzzle() {
     c.fillStyle = '#0b0b12'; c.fillRect(10, 24, 300, 196); c.strokeStyle = '#d9d9e3'; c.lineWidth = 2; c.strokeRect(10, 24, 300, 196);
+    const box = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
+    if (puzzle.title === 'CONTROL REMOTO') {          // pantalla del celular, acostado
+      box(22, 28, 276, 176, 16, '#4a464f'); box(26, 32, 268, 168, 13, '#0b0b12'); box(34, 36, 252, 160, 6, '#12212e');
+      box(28, 100, 3, 32, 1, '#000'); box(289, 108, 3, 16, 1, '#4a464f');
+      UI.txt(c, '▂▄▆  3:33', 280, 48, '#9fe8ff', 8, 'right');
+    } else if (puzzle.title === 'LLAVE') {            // la llave con su teclado
+      box(268, 100, 36, 24, 3, '#9a9296'); box(272, 110, 30, 3, 1, '#57525a');
+      box(36, 52, 240, 128, 26, '#4a464f'); box(41, 57, 230, 118, 22, '#1b1920');
+      const ok = Math.floor(t * 2) % 2; box(154, 64, 12, 5, 2, ok ? '#39ff39' : '#1d6b1d');
+      for (let i = 0; i < 12; i++) box(91 + (i % 6) * 25, 148 + Math.floor(i / 6) * 11, 13, 7, 2, '#57525a');
+    }
     UI.txt(c, puzzle.title, 160, 42, '#e8d44a', 11, 'center');
     puzzle.draw(c);
     UI.txt(c, puzzle.help + '   [X] salir', 160, 213, '#6b6b7d', 8, 'center');
@@ -498,12 +512,25 @@
     if (sanity < 55) return 'e' + [F.NERVOUS, F.NEUTRAL, F.CONFUSED, F.NERVOUS][Math.floor(t / 2) % 4];
     return 'e' + F.NEUTRAL;
   }
+  const NAMES = ['Pasajero', 'Pasajera', 'Chica de pelo rosa', 'Anciano', 'Encapuchado', 'Pasajero de anteojos', 'Chica del celular', 'Chico de pelo blanco', 'Pasajera', 'Pasajera', 'Pasajera', 'Pasajero'];
+  // habla el pasajero solo en las líneas entre comillas (o si es la línea de la chica); el resto es Juanca
+  function npcOf(L) {
+    const o = speaker; if (!o || !Faces.ready) return null;
+    const talks = o.girl ? L.includes('Chica:') : L.startsWith('* "') && !L.includes('Viste eso');
+    if (!talks) return null;
+    if (o.cry) return { i: 12, name: 'Pasajero gris' };
+    if (o.pax < 0) return null;
+    return { i: o.pax, name: o.girl ? 'Chica' : NAMES[o.pax] };
+  }
   function drawDialog() {
     c.fillStyle = '#000'; c.fillRect(8, 164, 304, 68); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 165.5, 301, 65);
     const hasFace = Art.ready, tx = hasFace ? 76 : 18;
     const L = dlg.lines[dlg.i], wl = wrap(L, hasFace ? 37 : 46); let rem = Math.floor(dlg.shown);
     // el retrato no tiene boca que se mueva: mientras habla, rebota 1 px
-    if (hasFace) { Art.draw(c, faceKey(), 17, 172 + (dlg.shown < L.length && Math.floor(t * 8) % 2 ? 1 : 0)); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
+    const npc = npcOf(L), who = npc ? npc.name : 'Juanca', nw = who.length * 6 + 12;
+    c.fillStyle = '#000'; c.fillRect(14, 151, nw, 14); c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(14.5, 151.5, nw - 1, 13);
+    UI.txt(c, who, 20, 161, '#e8d44a', 10);
+    if (hasFace) { const fy = 172 + (dlg.shown < L.length && Math.floor(t * 8) % 2 ? 1 : 0); if (npc) Faces.draw(c, npc.i, 17, fy); else Art.draw(c, faceKey(), 17, fy); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
     wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, tx, 184 + i * 14, '#fff', 10); });
     if (dlg.shown >= L.length && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
   }
