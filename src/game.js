@@ -74,7 +74,15 @@
       intro: ['* Qué tren más raro.', '* Vagón 3. Hay mucha gente. Varios están llorando.'], done: ['* Un chasquido. La puerta se abre.', '* Guardás el alicate. Por las dudas.'] });
     // 4 — Cables
     const names = shuf(cols), map = { A: names[0], B: names[1], C: names[2], D: names[3] };
-    out.push({ title: 'Los cables', time: 110, intro: ['* Vagón 4. Un tablero de cables cortados.', '* Cada cable tiene una letra. Hay que unirlo al color correcto.'], objs: lay(3, { 1: note(`A va al ${map.A}. B va al ${map.B}.`), 6: note(`C va al ${map.C}. D va al ${map.D}.`) }, 3), make: () => Puzzles.Wires(map), done: ['* Una chispa. Se prendieron las luces... por un segundo.'] });
+    // 4 — La llave y los colores
+    const tones = ['rojo', 'azul', 'verde', 'amarillo', 'violeta'], digits = shuf([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5);
+    const said = [0, 0, 0, 0].map(() => R(5)), keyCode = said.map(i => digits[i]);
+    const o4 = lay(-1, {}, 0);
+    [0, 5, 2, 7].forEach((slot, n) => Object.assign(o4[slot], { kind: 'ghost', pax: [5, 9, 11, 0][n], side: n % 2,
+      text: [['* "Ayer soñé todo de color ' + tones[said[0]] + '."', '* "Mi color es el ' + tones[said[1]] + '. No me preguntes por qué."', '* "...Lo último que vi fue algo ' + tones[said[2]] + '."', '* "Si tengo que elegir uno... ' + tones[said[3]] + '."'][n]] }));
+    o4[4].text = ['* Entre los cojines hay una hoja de instrucciones.', '* "Cada color es un número: ' + tones.map((c, i) => c + ' ' + digits[i]).join(', ') + '."', '* "Preguntá a los pasajeros y leelos de izquierda a derecha, sin importar de qué lado estén."'];
+    out.push({ title: 'La llave', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
+      intro: ['* Vagón 4. ...', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
     // 5 — Reloj
     const h = 1 + R(12), m = 5 * R(12), fmt = h + ':' + (m < 10 ? '0' : '') + m;
     out.push({ title: 'El reloj roto', time: 100, intro: ['* Vagón 5. El reloj de la estación está detenido.', '* Alguien anotó la hora en algún lado.'], objs: lay(4, { 0: `* Un reloj de bolsillo roto. Las agujas marcan las ${fmt}.`, 6: note(`El tren se detuvo a las ${fmt}. Nunca volvió a arrancar.`) }, 4), make: () => Puzzles.Clock(h, m), done: ['* El reloj vuelve a andar. Tic. Tic. Tic.'] });
@@ -94,13 +102,13 @@
     if (cd.gave) return say([v('Ya te lo dije: ' + k[1] + ' y ' + k[2] + '. En ese orden, después del tuyo.')]);
     if (cd.note) {
       cd.gave = true;
-      return say(cd.hit ? ['* El anciano no te mira.', v(k[1] + ' y ' + k[2] + '. Tomalos y dejá que el silencio haga lo suyo.')]
-        : [v('Ah, encontraste un número. Uno solo siempre se siente incompleto.'), v('Los que le faltan son ' + k[1] + ' y ' + k[2] + '. Como los calcetines, nunca vienen solos.')]);
+      return say(cd.hit ? ['* El anciano no te mira.', '* ...', v(k[1] + ' y ' + k[2] + '. Tomalos y dejá que el silencio haga lo suyo.')]
+        : [v('Ah, encontraste un número. Uno solo siempre se siente incompleto.'), '* ...', v('Los que le faltan son ' + k[1] + ' y ' + k[2] + '. Como los calcetines, nunca vienen solos.')]);
     }
     if (cd.hit) return say(['* No debería seguir hablándole.']);
     cd.talk++;
     if (cd.talk >= 5) return say([v('Te lo advertí.')], () => { S = 'blackout'; tt = 0; cd.hit = true; Sfx.scare(); });
-    const lines = [v(ADVICE.splice(R(ADVICE.length), 1)[0] || 'Ya no me quedan consejos.')];
+    const lines = [...(cd.talk % 2 === 0 ? ['* ...'] : []), v(ADVICE.splice(R(ADVICE.length), 1)[0] || 'Ya no me quedan consejos.')];
     if (cd.talk === 3) lines.push(v('Se me está acabando la paciencia, muchacho.'));
     if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
     say(lines);
@@ -110,13 +118,15 @@
     if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
     say([she('Ah, hola. ¿Vos también vas hasta el final?'),
       she('Yo me levanto, tomo el tren, vuelvo, duermo. Ayer fue igual. Mañana creo que ya pasó.'),
+      she('...'),
       she('Antes contaba las estaciones. Ahora no sé para qué.'),
       she('Si un día no subo, el asiento lo ocupa otro. Ni se va a enfriar.'),
+      she('...'),
       she('Perdón. No es nada. Es que nunca cambia nada.')], () => {
       cd.demon = true; Sfx.scare(); shake = 0.3;
-      say(['* "¿¡Viste eso!?"', she('No.')], () => {
+      say(['* "¿¡Viste eso!?"', she('...'), she('No.')], () => {
         cd.demon = false;
-        say(['* Hoy no he dormido bien.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
+        say(['* ...', '* Creo que no dormí bien hoy.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
       });
     });
   }
@@ -157,6 +167,25 @@
       c.fillStyle = '#d8d0b8'; c.fillRect(152, 49, 154, 154);
       manual.forEach((l, i) => UI.txt(c, l, 156, 59 + i * 11, i < 2 ? '#7a1f1f' : '#1c1622', 9));
     };
+    return p;
+  }
+  // llave con teclado para la combinación
+  function keyPad(code) {
+    const p = { title: 'LLAVE', help: '↑↓ número · ←→ elige · E prueba', d: code.map(() => 0), sel: 0 }, n = code.length;
+    p.key = k => {
+      const d = Puzzles.dirOf(k);
+      if (d === 'l') p.sel = (p.sel + n - 1) % n;
+      else if (d === 'r') p.sel = (p.sel + 1) % n;
+      else if (d === 'u') p.d[p.sel] = (p.d[p.sel] + 1) % 10;
+      else if (d === 'd') p.d[p.sel] = (p.d[p.sel] + 9) % 10;
+      else if (isAct(k)) { if (p.d.join('') === code.join('')) p.win(); else p.fail(); }
+    };
+    p.draw = c => p.d.forEach((v, i) => {
+      const x = 85 + i * 50;
+      c.fillStyle = '#16161f'; c.fillRect(x - 17, 90, 34, 44);
+      c.strokeStyle = i === p.sel ? '#e8d44a' : '#6b6b7d'; c.lineWidth = 2; c.strokeRect(x - 17, 90, 34, 44);
+      UI.txt(c, v, x, 122, '#d9d9e3', 28, 'center');
+    });
     return p;
   }
   // golpe: negro, y después la imagen vuelve de a poco, borrosa
@@ -207,11 +236,12 @@
   function interact() {
     const cd = cars[car];
     if (cd.code && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
-    const o = near(); if (!o) { if (cd.phone && !cd.solved) openPuzzle(); return; }
+    if (cd.keyCode && !cd.key && Math.hypot(P.x + 4 - 200, P.y - 140) < 16) { cd.key = true; Sfx.good(); return say(['* Una llave con un teclado diminuto. Pide cuatro números.', '* Se abre con E cuando no tengas nada cerca.'], openPuzzle); }
+    const o = near(); if (!o) { if ((cd.phone || cd.key) && !cd.solved) openPuzzle(); return; }
     if (o.elder) return talkElder();
     if (o.girl) return talkGirl();
     if (o.cry) return say([['* Llora sin hacer ruido.', '* "No era mi parada...", repite entre lágrimas.', '* Se tapa la cara. No quiere que lo mires.', '* "¿Vos sabés cuánto falta?" No espera respuesta.'][R(4)]]);
-    if (o.phoneGirl) return say(++cd.ignored < 3 ? ['* La chica sigue mirando el celular.'] : ['* No creo que me vaya a responder.']);
+    if (o.phoneGirl) return say(++cd.ignored < 3 ? ['* La chica sigue mirando el celular.', '* ...'] : ['* ...', '* No creo que me vaya a responder.']);
     if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Qué conveniente.']); }
     if (o.kind === 'terminal' && cd.needTool && !cd.tool) return say(['* Un montón de cables. Sin una herramienta no puedo hacer nada.']);
     if (o.clue) cd.note = true;
@@ -410,6 +440,7 @@
     });
     if (cd.code && !cd.phone) { c.fillStyle = '#0c0a10'; c.fillRect(156, 135, 8, 13); c.fillStyle = blink ? '#9fe8ff' : '#4a90b0'; c.fillRect(157, 137, 6, 9); }
     if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
+    if (cd.keyCode && !cd.key) { c.fillStyle = '#e8d44a'; c.fillRect(196, 138, 5, 5); c.fillRect(201, 140, 8, 2); c.fillRect(206, 142, 2, 2); }
     // el que está más abajo en la pantalla se dibuja delante
     const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y < 128 ? 92 : 218, f: () => { drawSeat(o); if (o.cry) drawCry(o); } })) : [];
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
