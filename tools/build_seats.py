@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Genera src/seats.js (atlas PNG embebido en base64) con los ASIENTOS y los PASAJEROS SENTADOS.
 
-Uso:  python3 tools/build_seats.py HOJA_ASIENTOS.png CARPETA_PASAJEROS src/seats.js [preview.png] [HOJA_ESPALDAS.png]
+Uso:  python3 tools/build_seats.py HOJA_ASIENTOS.png CARPETA_PASAJEROS src/seats.js [preview.png] [HOJA_ESPALDAS.png] [BANCO_ATRAS.png]
 
 - HOJA_ASIENTOS.png : hoja de asientos con fondo transparente (7 piezas, 2 filas).
 - CARPETA_PASAJEROS : carpeta con 12 PNG sueltos (01_*.png ... 12_*.png), fondo transparente.
@@ -107,12 +107,15 @@ JS_TAIL = """';
 """
 
 
-def main(seats_png, pax_dir, out_js, preview=None, backs=None):
+def main(seats_png, pax_dir, out_js, preview=None, backs=None, rear=None):
     pieces = {}
     pieces.update(seats_from_sheet(seats_png))
     pieces.update(pax_from_dir(pax_dir))
     if backs:
         pieces.update(backs_from_sheet(backs))
+    if rear:   # banco doble visto desde atrás, al mismo ancho que sBench2
+        im = trim(Image.open(rear).convert('RGBA'))
+        pieces['sBack'] = scaled(im, pieces['sBench2'].width / im.width)
     atlas, place = pack(pieces)
     buf = io.BytesIO()
     atlas.save(buf, 'PNG', optimize=True)
@@ -137,4 +140,5 @@ if __name__ == '__main__':
     if len(sys.argv) < 4:
         raise SystemExit(__doc__)
     main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else None,
-         sys.argv[5] if len(sys.argv) > 5 else None)
+         sys.argv[5] if len(sys.argv) > 5 else None,
+         sys.argv[6] if len(sys.argv) > 6 else None)
