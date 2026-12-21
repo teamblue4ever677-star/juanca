@@ -439,8 +439,10 @@
     c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
     for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
     if (Props.ready) {   // puerta de la derecha (roja o verde) y, espejada, la de atrás
-      Props.draw(c, cd.solved ? 3 : 2, 303, 166);
-      c.save(); c.translate(W, 0); c.scale(-1, 1); Props.draw(c, 2, 311, 166); c.restore();
+      // paredes de las puntas del vagón, con la puerta metida adentro
+      [0, 302].forEach(x => { c.fillStyle = '#2b2638'; c.fillRect(x, 64, 18, 148); c.fillStyle = '#45405a'; c.fillRect(x ? x : 17, 64, 1, 148); });
+      Props.draw(c, cd.solved ? 3 : 2, 310, 170);
+      c.save(); c.translate(W, 0); c.scale(-1, 1); Props.draw(c, 2, 310, 170); c.restore();
     }
     cd.objs.forEach(o => {
       if (o.kind === 'terminal' && !Props.ready) {
