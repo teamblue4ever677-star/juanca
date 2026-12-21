@@ -37,17 +37,17 @@
   // ---------- vagones ----------
   function buildCars() {
     const cols = ['rojo', 'azul', 'verde', 'amarillo'];
-    const slot = i => i < 4 ? [40 + 70 * i, 80] : [40 + 70 * (i - 4), 170];
+    const slot = i => i < 4 ? [40 + 70 * i, 70] : [40 + 70 * (i - 4), 180];   // bancos contra las paredes
     const note = s => `* Entre los cojines hay una nota: "${s}"`;
     const lay = (term, clues, n) => {
       const o = [], used = [];
-      const sk = () => R(2) ? 'sLove' : 'sChair';                                  // modelo de asiento (src/seats.js)
+      const sk = () => 'sBench2';                                  // modelo de asiento (src/seats.js)
       const pax = () => { let p; do p = R(12); while (used.includes(p) && used.length < 12); used.push(p); return p; };   // pasajero sin repetir en el vagón
       for (let i = 0; i < 8; i++) {
         const [x, y] = slot(i);
         if (i === term) o.push({ x: x + 3, y, w: 20, h: 20, kind: 'terminal', text: ['* Una terminal vieja. La pantalla parpadea en verde.'] });
-        else if (clues[i]) o.push({ x, y, w: 26, h: 18, kind: 'seat', seat: sk(), text: [clues[i]] });
-        else { const gh = n >= 1 && R(3) === 0; o.push({ x, y, w: 26, h: 18, kind: gh ? 'ghost' : 'seat', seat: sk(), pax: gh ? pax() : -1, side: R(2), text: [gh ? '* Un pasajero inmóvil. No respira. Te sigue con la mirada.' : FL[R(FL.length)]] }); }
+        else if (clues[i]) o.push({ x: x - 13, y, w: 52, h: 24, wall: i < 4 ? 'top' : 'bot', kind: 'seat', seat: sk(), text: [clues[i]] });
+        else { const gh = n >= 1 && R(3) === 0; o.push({ x: x - 13, y, w: 52, h: 24, wall: i < 4 ? 'top' : 'bot', kind: gh ? 'ghost' : 'seat', seat: sk(), pax: gh ? pax() : -1, side: R(2), text: [gh ? '* Un pasajero inmóvil. No respira. Te sigue con la mirada.' : FL[R(FL.length)]] }); }
       }
       return o;
     };
@@ -227,11 +227,31 @@
   }
   // asiento (src/seats.js) y, si es un fantasma, el pasajero sentado encima (en un sillón doble se sienta de un lado)
   function drawSeat(o) {
-    const sz = Seats.size(o.seat), cx = o.x + 13, base = o.y + o.h + 10;
-    Seats.draw(c, o.seat, cx - sz[0] / 2, base - sz[1]);
-    if (o.kind !== 'ghost' || o.pax < 0) return;
-    const k = 'p' + o.pax, ps = Seats.size(k), dx = o.seat === 'sLove' ? (o.side ? 1 : -1) * Math.round(sz[0] / 4) : 0;
-    Seats.draw(c, k, cx + dx - ps[0] / 2, base + 3 - ps[1]);
+    const cx = o.x + o.w / 2, gh = o.kind === 'ghost' && o.pax >= 0, dx = o.side ? 14 : -14;
+    if (o.wall === 'top') {            // contra la pared de arriba: se ve de frente
+      const sz = Seats.size(o.seat), base = o.y + o.h + 8;
+      Seats.draw(c, o.seat, cx - sz[0] / 2, base - sz[1]);
+      if (gh) { const k = 'p' + o.pax, p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, base + 3 - p[1]); }
+      return;
+    }
+    // contra la pared de abajo: mira al pasillo, así que se ve el respaldo y la espalda del pasajero
+    const x = Math.round(cx) - 31, y = o.y + 16;
+    c.fillStyle = '#4a1a26'; c.fillRect(x + 3, y - 7, 57, 7);
+    if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
+    c.fillStyle = '#0c0a10'; c.fillRect(x, y, 63, 18);
+    c.fillStyle = '#34303c'; c.fillRect(x + 1, y + 1, 61, 16);
+    c.fillStyle = '#4a1a26'; c.fillRect(x + 4, y + 4, 26, 11); c.fillRect(x + 33, y + 4, 26, 11);
+    c.fillStyle = '#0c0a10'; c.fillRect(x + 6, y + 18, 4, 3); c.fillRect(x + 53, y + 18, 4, 3);
+  }
+  // baranda horizontal con manijas que se mecen y caños verticales entre los bancos
+  function drawRail(y, y0, y1) {
+    c.fillStyle = '#8b8f9c'; c.fillRect(16, y, 288, 2);
+    for (let x = 34; x < 300; x += 23) {
+      const s = Math.round(Math.sin(t * 2.2 + x * 0.02));
+      c.fillStyle = '#5a5d68'; c.fillRect(x, y + 2, 1, 5);
+      c.strokeStyle = '#b4b8c4'; c.lineWidth = 1; c.strokeRect(x - 1.5 + s, y + 7.5, 4, 4);
+    }
+    [97, 167, 237].forEach(x => { c.fillStyle = '#0c0a10'; c.fillRect(x - 1, y0, 4, y1 - y0); c.fillStyle = '#8b8f9c'; c.fillRect(x, y0, 2, y1 - y0); });
   }
 
   function drawPlayer() {
@@ -270,7 +290,8 @@
     c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
     c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
-    c.fillStyle = '#3a1a24'; c.fillRect(16, 112, 288, 36); c.fillStyle = '#4a2230'; c.fillRect(16, 114, 288, 2); c.fillRect(16, 144, 288, 2);
+    c.fillStyle = '#2b2a33'; c.fillRect(16, 108, 288, 52); c.fillStyle = '#6b5a1e'; c.fillRect(16, 108, 288, 1); c.fillRect(16, 159, 288, 1);
+    for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
     c.fillStyle = cd.solved ? '#2a7a4a' : '#5a1f1f'; c.fillRect(308, 114, 12, 36);
     c.fillStyle = '#0c0a10'; c.fillRect(0, 114, 6, 36);
     cd.objs.forEach(o => {
@@ -284,7 +305,8 @@
       }
     });
     // el que está más abajo en la pantalla se dibuja delante
-    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y + o.h + 10, f: () => drawSeat(o) })) : [];
+    const seatsDepth = Seats.ready ? cd.objs.filter(o => o.kind !== 'terminal').map(o => ({ y: o.y + o.h + 8, f: () => drawSeat(o) })) : [];
+    seatsDepth.push({ y: 103, f: () => drawRail(52, 52, 104) }, { y: 230, f: () => drawRail(166, 166, 214) });
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
