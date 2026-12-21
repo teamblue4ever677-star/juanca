@@ -11,7 +11,7 @@
   let demons = [], ghosts = [], whisper = { t: 0, s: '', x: 0, y: 0 }, whT = 6, spawnT = 1;
   let shake = 0, flash = 0, puzzle = null, pStun = 0, doorCd = 0, dlg = null, dlgDone = null;
   const held = { u: 0, d: 0, l: 0, r: 0 };
-  const P = { x: 18, y: 128, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0, moving: false };
+  const P = { x: 18, y: 156, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0, moving: false };
   // expresiones del retrato (e0..e7 en src/assets.js)
   const F = { NEUTRAL: 0, SURPRISE: 1, CONFUSED: 2, NERVOUS: 3, ANGUISH: 4, TIRED: 5, SLEEPY: 6, SMILE: 7 };
   const SCARES = ['dj0', 'dj1', 'dj2', 'dj3']; let scareK = SCARES[0]; // caras de demonio para los sustos
@@ -199,7 +199,7 @@
   function newGame() { cars = buildCars(); car = 0; sanity = 100; setupCar(); }
   function setupCar() { speaker = null;
     const cd = cars[car]; timeLeft = cd.time; timeUp = false; demons = []; ghosts = []; puzzle = null; pStun = 0; doorCd = 2;
-    Object.assign(P, { x: 18, y: 128, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
+    Object.assign(P, { x: 18, y: 156, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
   }
   function retryCar() { sanity = 55; cars[car].solved = false; setupCar(); }
   function say(lines, done, face) { dlg = { lines: lines.slice(), i: 0, shown: 0, face: face == null ? null : face }; dlgDone = done || null; S = 'dialog'; }
@@ -225,7 +225,7 @@
 
   // ---------- colisiones / interacción ----------
   function blocked(x, y) {
-    const cd = cars[car], inDoor = cd.solved && y >= 104 && y <= 150, maxX = inDoor ? 318 : 296;
+    const cd = cars[car], inDoor = cd.solved && y >= 138 && y <= 162, maxX = inDoor ? 318 : 296;
     if (x < 12 || x > maxX || y < 93 || y > 190) return true;
     return cd.objs.some(o => o.kind === 'terminal' && x < o.x + o.w && x + 8 > o.x && y < o.y + o.h && y + 6 > o.y);
   }
@@ -292,9 +292,9 @@
       } else { P.moving = false; P.fr = 0; }
     }
     // con la puerta abierta, si vas hacia la derecha el personaje se encamina solo al centro de la puerta
-    if (cd.solved && held.r && P.x > 250 && Math.abs(P.y - 128) > 1) { const ny = P.y + (128 - P.y) * Math.min(1, dt * 5); if (!blocked(P.x, ny)) P.y = ny; }
+    if (cd.solved && held.r && P.x > 250 && Math.abs(P.y - 156) > 1) { const ny = P.y + (156 - P.y) * Math.min(1, dt * 5); if (!blocked(P.x, ny)) P.y = ny; }
     if (cd.solved && P.x >= 300) { nextCar(); return; }
-    if (!cd.solved && P.x >= 292 && P.y >= 110 && P.y <= 146 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
+    if (!cd.solved && P.x >= 292 && P.y >= 134 && P.y <= 164 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
     const sp = 18 + Math.max(0, 30 - sanity) * 0.8;
     demons.forEach(d => {
       const a = Math.atan2(P.y - 4 - d.y - 8, P.x + 4 - d.x - 8) + Math.sin(t * 3 + d.ph) * 0.6;
@@ -443,20 +443,24 @@
       [0, 302].forEach(x => { c.fillStyle = '#2b2638'; c.fillRect(x, 64, 18, 148); c.fillStyle = '#45405a'; c.fillRect(x ? x : 17, 64, 1, 148); });
       // hueco oscuro con marco de barra metálica (derecha y, espejado, el de atrás)
       const door = (x0, x1, side) => {   // x0..x1 = hueco; side = lado del pasillo donde va la barra vertical
-        c.fillStyle = '#04030a'; c.fillRect(x0, 100, x1 - x0, 54);
-        if (cd.solved && side === 'r') {   // luz verde tenue, que respira apenas
+        const top = 122, h = 40, r = side === 'r', fx = r ? x0 - 3 : x0, fw = x1 - x0 + 3;   // fx/fw: ancho del marco (hueco + barra del lado del pasillo)
+        c.fillStyle = '#04030a'; c.fillRect(x0, top, x1 - x0, h);
+        if (cd.solved && r) {   // luz verde: tenue adentro del hueco y pintando el piso del pasillo
           const a = 0.55 + 0.12 * Math.sin(t * 2);
-          const g = c.createRadialGradient(x1, 127, 2, x1, 127, 44);   // derrame suave de luz sobre el piso del pasillo
-          g.addColorStop(0, 'rgba(70,255,140,' + (a * 0.3).toFixed(3) + ')'); g.addColorStop(1, 'rgba(70,255,140,0)');
-          c.fillStyle = g; c.fillRect(x0 - 44, 84, 44, 86);
-          c.fillStyle = 'rgba(70,255,140,' + (a * 0.55).toFixed(3) + ')'; c.fillRect(x0, 100, x1 - x0, 54);
+          c.fillStyle = 'rgba(70,255,140,' + (a * 0.28).toFixed(3) + ')'; c.fillRect(x0, top, x1 - x0, h);
+          c.save(); c.beginPath(); c.rect(16, 98, 288, 90); c.clip();   // solo sobre el piso del pasillo
+          c.translate(x1, top + h / 2); c.scale(1.7, 1);
+          const g = c.createRadialGradient(0, 0, 2, 0, 0, 48);
+          g.addColorStop(0, 'rgba(70,255,140,' + (a * 0.55).toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(70,255,140,' + (a * 0.22).toFixed(3) + ')'); g.addColorStop(1, 'rgba(70,255,140,0)');
+          c.fillStyle = g; c.fillRect(-48, -60, 48, 120);
+          c.restore();
         }
-        const bx = side === 'r' ? x0 - 3 : x1;   // barra vertical, del lado del pasillo
-        c.fillStyle = '#5b5f6e'; c.fillRect(bx, 97, 3, 60); c.fillRect(x0 - (side === 'r' ? 3 : 0), 97, x1 - x0 + 3, 3); c.fillRect(x0 - (side === 'r' ? 3 : 0), 154, x1 - x0 + 3, 3);
-        c.fillStyle = '#8d92a3'; c.fillRect(bx + (side === 'r' ? 0 : 2), 97, 1, 60); c.fillRect(x0 - (side === 'r' ? 3 : 0), 97, x1 - x0 + 3, 1);   // brillo
-        c.fillStyle = '#2f313b'; c.fillRect(bx + (side === 'r' ? 2 : 0), 100, 1, 54); c.fillRect(x0 - (side === 'r' ? 3 : 0), 156, x1 - x0 + 3, 1);   // sombra
+        const bx = r ? x0 - 3 : x1;   // barra vertical, del lado del pasillo
+        c.fillStyle = '#5b5f6e'; c.fillRect(bx, top - 3, 3, h + 6); c.fillRect(fx, top - 3, fw, 3); c.fillRect(fx, top + h, fw, 3);
+        c.fillStyle = '#8d92a3'; c.fillRect(bx + (r ? 0 : 2), top - 3, 1, h + 6); c.fillRect(fx, top - 3, fw, 1);   // brillo
+        c.fillStyle = '#2f313b'; c.fillRect(bx + (r ? 2 : 0), top, 1, h); c.fillRect(fx, top + h + 2, fw, 1);   // sombra
       };
-      door(303, 320, 'r'); door(0, 17, 'l');
+      door(308, 320, 'r'); door(0, 12, 'l');
     }
     cd.objs.forEach(o => {
       if (o.kind === 'terminal' && !Props.ready) {
