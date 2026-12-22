@@ -19,16 +19,16 @@
 
 ## 📌 Bloque de traspaso (actualizar siempre al terminar de trabajar)
 
-- **Última actualización:** 2026-12-20 · Claude (sesión de @teamblue4ever677-star) · arte nuevo del protagonista y de los demonios en la rama `feature/claude-arte-demonios` (Pull Request abierto, falta mergear a `main`)
-- **Estado actual:** **hay una primera versión jugable completa** (título → 7 vagones con puzzles → final, con cordura, demonios y game over). Pasó chequeo de sintaxis y una prueba de humo automática (DOM simulado), pero **nadie la jugó todavía en un navegador real**.
-- **Lo próximo que hay que hacer (en orden):**
-  1. Abrir `index.html` y **jugarlo entero** buscando bugs (colisiones, textos cortados, puzzles imposibles).
-  2. Balancear tiempos y pérdida de cordura (ver `time:` de cada vagón en `src/game.js` → `buildCars`, y `target()` / `hurt()` para los demonios).
+- **Última actualización:** 2026-12-22 · Claude (sesión de @teamblue4ever677-star) · pulido general, directo en `main`
+- **Estado actual:** juego completo de punta a punta: título → 9 vagones (en cada partida se pasa por 8 como máximo) → **6 finales**. Probado en Chromium con un jugador automático (recorrido entero, los 6 finales, guardar/continuar, game over y reintentar), sin errores. **No es la versión final.**
+- **Lo próximo que hay que hacer:**
+  1. Jugarlo una persona de punta a punta y anotar qué aburre, qué no se entiende y qué está muy fácil o muy difícil (el jugador automático no puede juzgar eso).
+  2. Ajustar tiempos y textos con esas notas (vagones 1-4 en `src/game.js` → `buildCars`; del 5 en adelante en `src/story.js`).
   3. Publicar en GitHub Pages (Settings → Pages → rama `main`, carpeta `/root`).
-  4. Mejoras de la sección "Ideas pendientes" más abajo.
-- **Quedó a medias:** nada. **Arte nuevo (hojas de ChatGPT, en el PR):** el protagonista ahora camina con **4 cuadros reales en las 4 direcciones**, está parado de frente/espalda con animación de respiración y de lado con una pose quieta; **8 retratos** (neutra, sorpresa `!`, duda `?`, nervioso, angustia, cansado, somnoliento, sonrisa) con las marcas de emoción en claro; **demonios nuevos** (un ojo, caminata de 5 cuadros que mira al jugador, caras para los sustos y el game over). Todo va en un solo atlas PNG embebido en `src/assets.js` (no hace falta servidor). Si falla la carga, el juego usa los sprites dibujados por código.
-- **Dónde está cada cosa:** `src/assets.js` (atlas de arte generado, no editar a mano; se regenera con `tools/build_atlas.py` y las dos hojas) · `src/game.js` (motor, cordura, demonios, vagones, interfaz) · `src/puzzles.js` (los 6 puzzles + `Chain`) · `src/sprites.js` (respaldo dibujado por código) · `src/audio.js` (sonido procedural).
-- **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo (no había subido nada a `main` hasta ahora). Higgsfield no está conectado; los sprites se dibujan por código. Las pistas de los puzzles se generan al azar en cada partida.
+- **Quedó a medias:** nada.
+- **Dónde está cada cosa:** historia, decisiones y finales en `src/story.js` · ambiente de cada vagón y dibujos de finales en `src/scenes.js` · motor, libreta, guardado y vagones 1-4 en `src/game.js` · piezas de puzzles en `src/puzzles.js` · sonido en `src/audio.js` · arte en los atlas (`assets.js`, `seats.js`, `cry.js`, `faces.js`, `items.js`, `props.js`, no editar a mano).
+- **Cómo agregar un vagón:** en `src/story.js`, un objeto más en `cars()` con `title`, `goal`, `objs`, `intro` y, si hace falta, `interact(o)`, `reset()`, `mood` (ambiente en `scenes.js`) y `next()` para elegir a cuál se pasa.
+- **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo. Las pistas se generan al azar en cada partida. La partida y los finales descubiertos se guardan en `localStorage` (clave `juanca`).
 
 ## Concepto
 
@@ -125,12 +125,13 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 - [ ] Usar los asientos de la hoja que quedaron sin usar (banco de 3, banco de 2, banco con portaequipajes, asientos de perfil) y que los pasajeros reaccionen (giran la cabeza, respiran, desaparecen con la cordura baja)
 - [ ] Usar más cosas de las hojas que quedaron sin usar: cuadros de demonio de la fila 2 (ataque/embestida), cabeza "charco" del demonio, protagonista acostado y de espaldas sentado, globo de diálogo `...`
 - [ ] Más puzzles por vagón o variantes aleatorias
-- [ ] Guardar progreso / récord de cordura
+- [ ] Récord de cordura (el progreso ya se guarda)
 
 ## 📝 Registro de trabajo (lo más nuevo arriba)
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
+| 2026-12-22 | Claude (@teamblue4ever677-star) | **Pulido general.** **Decisiones que pesan:** lo que se contesta en los vagones 2, 3, 5 y 6 cambia diálogos, respuestas y el epílogo de cada final. **Ayudas:** libreta de pistas (L, detiene el tiempo), partida guardada por vagón, contador de finales, las opciones no se eligen solas por apretar E de más, confirmar antes de borrar la partida. **Ambiente:** cada vagón nuevo se ve distinto, finales ilustrados, sonidos de pasos, puerta, freno y estaciones, M silencia. **Arreglos:** quién habla en cada línea, el vagón 6 ahora usa tu celular, textos legibles con poca cordura | `src/scenes.js` (nuevo), `src/story.js`, `src/game.js`, `src/audio.js`, `index.html`, `README.md`, `PLAN.md` |
 | 2026-12-22 | Claude (@teamblue4ever677-star) | **Nueva historia (reemplaza la del choque, que se sacó):** el tren no para y cada vagón tiene gente que lleva más tiempo arriba y se fue olvidando cosas. Vagones 1-4 como antes + decisiones con la chica y con quien llora. Nuevos: **5 El cómodo**, **6 Los mensajes**, **7 El repetido**, y según las respuestas propias **La chica, otra vez** o **El asiento vacío**. **6 finales.** Textos en `src/story.js`. No es la versión final: falta pulir | `src/story.js` (nuevo), `src/game.js`, `src/puzzles.js`, `index.html`, `PLAN.md` |
 | 2026-12-22 | Claude (@teamblue4ever677-star) | **Historia y vagones 5 a 7.** Historia: hubo un choque en el viaje de todos los días; Juanca sobrevivió, la chica no, y el tren es el recuerdo que repite (culpa de sobreviviente). **5 "La hora":** deducir la hora del choque con tres pistas (reloj de un pasajero, cuánto adelanta, minutos hasta el golpe). **6 "El espejo":** 3 diferencias entre lo que recuerda y lo que pasó (`Puzzles.Memory`). **7 "El conductor":** código del anciano + hora + freno que no alcanza (`Puzzles.Brake`). **Final:** se despierta en su cuarto y contesta un mensaje. Probado en Chromium resolviendo con las pistas del juego | `src/game.js`, `src/puzzles.js`, `PLAN.md` |
 | 2026-12-21 | Claude (@teamblue4ever677-star) | **Puertas:** se sacó el sprite del marco gris con luz roja; ahora son un hueco oscuro chico (12×40) en la pared de cada punta del vagón, centrado en el pasillo y enmarcado con una barra metálica dibujada por código. La de la derecha, al resolver el puzzle, se llena de una luz verde tenue (con un leve derrame sobre el piso). Cerrada: sin luz. **Cambió el paso:** el personaje cruza la puerta con los pies en y≈156 (antes 128; se encamina solo ahí), aparece a esa altura al entrar al vagón y el choque con la puerta cerrada usa esa franja | `src/game.js` (`drawWorld`, `blocked`, spawn, auto-centrado), `PLAN.md` |
