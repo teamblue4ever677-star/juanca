@@ -189,80 +189,6 @@ const Puzzles = (() => {
     return p;
   }
 
-  // Vagón 6: lo que recuerda contra lo que pasó (buscar 3 diferencias)
-  function Memory() {
-    const p = { title: 'EL ESPEJO', help: 'Flechas: mover · E: marcar lo distinto', sel: 3, found: [], end: 0 };
-    const spots = [[6, 6, 46, 36], [60, 6, 26, 26], [102, 8, 30, 30], [8, 46, 34, 62], [44, 62, 46, 40], [94, 104, 30, 18]];
-    const truth = { 0: 'Ese vidrio lo rompiste vos.', 2: 'Sacaste el martillo.', 4: 'Le diste la mano.' };
-    let msg = 'Izquierda: lo que repetís. Derecha: lo que pasó.';
-    p.update = dt => { if (p.end > 0) { p.end -= dt; if (p.end <= 0) p.win(); } };
-    p.key = k => {
-      if (p.end) return;
-      const d = dirOf(k);
-      if (d === 'l' || d === 'u') p.sel = (p.sel + 5) % 6;
-      else if (d === 'r' || d === 'd') p.sel = (p.sel + 1) % 6;
-      else if (isAct(k)) {
-        if (truth[p.sel]) {
-          if (!p.found.includes(p.sel)) p.found.push(p.sel);
-          msg = truth[p.sel];
-          if (p.found.length === 3) p.end = 2;
-        } else { msg = 'Eso fue así.'; p.fail(); }
-      }
-    };
-    const scene = (c, ox, oy, real) => {
-      const r = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(ox + x, oy + y, w, h); };
-      r(0, 0, 138, 128, '#1b1823'); r(0, 108, 138, 20, '#2b2a33');
-      // ventana
-      r(8, 8, 42, 32, '#3a3550'); r(11, 11, 36, 26, '#04040a');
-      if (real) { r(20, 17, 18, 16, '#20305a'); [[18, 15], [38, 18], [22, 33], [35, 34], [27, 12]].forEach(q => r(q[0], q[1], 3, 3, '#b8d8ff')); [[14, 42], [24, 45], [40, 43]].forEach(q => r(q[0], q[1], 3, 2, '#b8d8ff')); }
-      // reloj
-      c.strokeStyle = '#8b8f9c'; c.lineWidth = 2; c.beginPath(); c.arc(ox + 73, oy + 19, 10, 0, 7); c.stroke(); r(72, 12, 2, 8, '#d9d9e3'); r(73, 18, 6, 2, '#b01830');
-      // martillo de emergencia en su soporte
-      r(104, 10, 26, 28, '#7a1f1f'); r(107, 13, 20, 22, '#2a1014');
-      if (!real) { r(115, 16, 4, 16, '#b08858'); r(110, 15, 14, 6, '#c8ccd8'); }
-      // la chica
-      r(10, 86, 32, 6, '#4a1a26');
-      if (typeof Seats !== 'undefined' && Seats.ready) { const z = Seats.size('p1'); Seats.draw(c, 'p1', ox + 25 - z[0] / 2, oy + 108 - z[1]); }
-      else { r(20, 60, 12, 12, '#cfcfd8'); r(17, 72, 18, 30, '#555a70'); }
-      // él
-      if (typeof Art !== 'undefined' && Art.ready) { const z = Art.size('sL'); Art.draw(c, 'sL', ox + 72 - z[0] / 2, oy + 110 - z[1]); }
-      else { r(66, 60, 12, 12, '#cfcfd8'); r(64, 72, 16, 34, '#22222c'); }
-      if (real) { r(46, 84, 24, 4, '#22222c'); r(41, 83, 6, 6, '#e0b898'); }
-      // celular en el piso
-      r(102, 109, 16, 8, '#07070c'); r(104, 111, 11, 4, '#9fe8ff');
-    };
-    p.draw = c => {
-      scene(c, 16, 50, false); scene(c, 166, 50, true);
-      const q = spots[p.sel];
-      c.lineWidth = 1; c.strokeStyle = '#e8d44a';
-      c.strokeRect(16 + q[0] + .5, 50 + q[1] + .5, q[2], q[3]); c.strokeRect(166 + q[0] + .5, 50 + q[1] + .5, q[2], q[3]);
-      c.strokeStyle = '#3fcf7a'; p.found.forEach(i => { const f = spots[i]; c.strokeRect(166 + f[0] + .5, 50 + f[1] + .5, f[2], f[3]); });
-      UI.txt(c, msg, 160, 191, '#d9d9e3', 9, 'center');
-      UI.txt(c, 'Diferencias: ' + p.found.length + '/3', 160, 202, '#8a8a9a', 8, 'center');
-    };
-    return p;
-  }
-
-  // Vagón 7: el freno. Siempre se tira a tiempo de ver que no alcanzaba.
-  function Brake() {
-    const p = { title: 'EL FRENO', help: 'E: tirar del freno', run: -1, over: false };
-    p.key = k => { if (isAct(k) && p.run < 0) p.run = 0; };
-    p.update = dt => { if (p.run < 0 || p.over) return; p.run += dt; if (p.run >= 6.5) { p.over = true; p.win(); } };
-    p.draw = c => {
-      const k = p.run < 0 ? 0 : Math.min(1, p.run / 3.5), dist = Math.round(90 * (1 - k));
-      c.fillStyle = '#04040a'; c.fillRect(30, 52, 260, 90);
-      c.strokeStyle = '#34345a'; c.lineWidth = 2; c.beginPath(); c.moveTo(60, 142); c.lineTo(152, 92); c.moveTo(260, 142); c.lineTo(168, 92); c.stroke();
-      const r = 3 + k * k * 34;
-      c.fillStyle = 'rgba(255,240,190,.25)'; c.beginPath(); c.arc(160, 92, r * 1.7, 0, 7); c.fill();
-      c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(160, 92, r * .7, 0, 7); c.fill();
-      c.fillStyle = '#7a1f1f'; c.fillRect(150, 150 + (p.run < 0 ? 0 : 14), 20, 10); c.fillStyle = '#8b8f9c'; c.fillRect(158, 148, 4, 26);
-      UI.txt(c, dist + ' m', 40, 66, '#e8d44a', 12);
-      UI.txt(c, 'El freno necesita 400 m', 40, 162, '#8a8a9a', 8);
-      if (p.run >= 3.5) UI.txt(c, 'NO ALCANZABA', 160, 196, '#e02020', 16, 'center');
-    };
-    return p;
-  }
-
   // Encadena varios puzzles (vagón final)
   function Chain(fs) {
     let i = 0, cur; const p = { title: '', help: '' };
@@ -274,5 +200,5 @@ const Puzzles = (() => {
     load(); return p;
   }
 
-  return { Simon, Lock, Order, Wires, Clock, Mirror, Memory, Brake, Chain, dirOf, isAct, UI, shuf, R };
+  return { Simon, Lock, Order, Wires, Clock, Mirror, Chain, dirOf, isAct, UI, shuf, R };
 })();
