@@ -10,6 +10,15 @@
   let S = 'title', t = 0, car = 0, cars = [], sanity = 100, timeLeft = 0, timeUp = false, tt = 0;
   let flags, snap = '', num = 1, ending = null, menu = null;   // decisiones y final
   let demons = [], ghosts = [], whisper = { t: 0, s: '', x: 0, y: 0 }, whT = 6, spawnT = 1;
+  let advice = [], toast = 0, stepT = 0;   // consejos que le quedan al anciano, aviso de "anotado" y pasos
+  let nArm = 0;   // N en el título borra la partida guardada: pide apretarla dos veces
+  // lo que queda guardado en el navegador: partida por vagón, finales descubiertos y sonido
+  const STORE = 'juanca';
+  let data = {};
+  try { data = JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { data = {}; }
+  const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(data)); } catch (e) { /* sin guardado */ } };
+  if (data.mute) Sfx.mute(true);
+  const saved = () => data.save && data.save.car > 0 && data.save.car < 9 ? data.save : null;
   let shake = 0, flash = 0, puzzle = null, pStun = 0, doorCd = 0, dlg = null, dlgDone = null;
   const held = { u: 0, d: 0, l: 0, r: 0 };
   const P = { x: 18, y: 156, dir: 'down', fr: 0, ft: 0, stun: 0, cool: 0, moving: false };
@@ -39,7 +48,7 @@
   function buildCars() {
     const cols = ['rojo', 'azul', 'verde', 'amarillo'];
     const slot = i => i < 4 ? [40 + 70 * i, 70] : [40 + 70 * (i - 4), 180];   // bancos contra las paredes
-    const note = s => `* Entre los cojines hay una nota: "${s}"`;
+    const slip = s => `* Entre los cojines hay una nota: "${s}"`;
     const lay = (term, clues, n) => {
       const o = [], used = [];
       const sk = () => 'sBench2';                                  // modelo de asiento (src/seats.js)
@@ -56,22 +65,22 @@
     const out = [];
     // 1 — Simon
     const c1 = [num(), num(), num()];
-    const o1 = lay(-1, { 6: note('Mi primer número es el ' + c1[0] + '.') }, 0);
+    const o1 = lay(-1, { 6: slip('Mi primer número es el ' + c1[0] + '.') }, 0);
     Object.assign(o1[1], { kind: 'ghost', pax: 3, side: 1, elder: true });
     o1[6].clue = true;
-    out.push({ title: 'El anciano', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
-      intro: ['* El traqueteo te despierta. Estás en un subte que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
+    out.push({ title: 'El anciano', goal: 'Abrir la puerta del fondo.', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
+      intro: ['* El traqueteo te despierta. Son las 3:33.', '* Estás en un subte que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.', '* (L abre la libreta. M apaga el sonido.)'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
     // 2 — La chica (sin puzzle)
     const o2 = lay(-1, {}, 0);
     Object.assign(o2[2], { kind: 'ghost', pax: 1, side: 0, girl: true });
-    out.push({ title: 'La chica', story: true, time: 0, objs: o2,
+    out.push({ title: 'La chica', goal: 'La puerta está cerrada. La chica no levanta la vista.', story: true, time: 0, objs: o2,
       intro: ['* Vagón 2. El tren sigue igual de rápido.', '* Una chica viaja sentada, mirando el piso.'] });
     // 3 — Gente llorando, la chica del celular y los cables
     const o3 = lay(3, {}, 0);
     [0, 2, 4, 6, 7].forEach((i, n) => Object.assign(o3[i], { kind: 'ghost', pax: [0, 8, 4, 10, 11][n], side: n % 2, cry: true }));
     Object.assign(o3[1], { kind: 'ghost', pax: 6, side: 1, phoneGirl: true });
     o3[5].tools = true; o3[3].text = ['* Un tablero con cables, al lado de la puerta.'];
-    out.push({ title: 'Los cables', time: 150, needTool: true, ignored: 0, objs: o3, make: cutPuzzle,
+    out.push({ title: 'Los cables', goal: 'Abrir la puerta. Hay un tablero con cables.', time: 150, needTool: true, ignored: 0, objs: o3, make: cutPuzzle,
       intro: ['* Qué tren más raro.', '* Vagón 3. Hay mucha gente. Varios están llorando.'], done: ['* Un chasquido. La puerta se abre.', '* Guardás el alicate. Por las dudas.'] });
     // 4 — Cables
     const names = shuf(cols), map = { A: names[0], B: names[1], C: names[2], D: names[3] };
@@ -81,12 +90,14 @@
     const o4 = lay(-1, {}, 0);
     [0, 5, 2, 7].forEach((slot, n) => Object.assign(o4[slot], { kind: 'ghost', pax: [5, 9, 11, 0][n], side: n % 2,
       text: [['* "Ayer soñé todo de color ' + tones[said[0]] + '."', '* "Mi color es el ' + tones[said[1]] + '. No me preguntes por qué."', '* "...Lo último que vi fue algo ' + tones[said[2]] + '."', '* "Si tengo que elegir uno... ' + tones[said[3]] + '."'][n]] }));
+    [0, 5, 2, 7].forEach((slot, n) => { o4[slot].note = (slot < 4 ? 'Arriba' : 'Abajo') + ', banco ' + (slot % 4 + 1) + ': ' + tones[said[n]] + '.'; });
+    o4[4].note = 'Colores: ' + tones.map((c, i) => c + ' ' + digits[i]).join(' · ') + '. Leer de izquierda a derecha, sin importar el lado.';
     o4[4].text = ['* Entre los cojines hay una hoja de instrucciones.', '* "Cada color es un número: ' + tones.map((c, i) => c + ' ' + digits[i]).join(', ') + '."', '* "Preguntá a los pasajeros y leelos de izquierda a derecha, sin importar de qué lado estén."'];
-    out.push({ title: 'La llave', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
+    out.push({ title: 'La llave', goal: 'La llave pide cuatro números.', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
       intro: ['* Vagón 4. ...', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
     // 5 en adelante: src/story.js
-    out.push(...Story.cars({ say, choose, lay, F, openPuzzle, end, flags: () => flags, good: () => Sfx.good() }));
-    out.forEach(o => o.solved = false);
+    out.push(...Story.cars({ say, choose, lay, F, openPuzzle, end, note, sfx: Sfx, flags: () => flags }));
+    out.forEach(o => { o.solved = false; o.notes = o.notes || []; });
     return out;
   }
 
@@ -96,14 +107,15 @@
     const cd = cars[car], v = x => '* "' + x + '"', k = cd.code;
     if (cd.gave) return say([v('Ya te lo dije: ' + k[1] + ' y ' + k[2] + '. En ese orden, después del tuyo.')]);
     if (cd.note) {
-      cd.gave = true;
+      cd.gave = true; note('El anciano: los otros dos son ' + k[1] + ' y ' + k[2] + ', en ese orden.');
       return say(cd.hit ? ['* El anciano no te mira.', '* ...', v(k[1] + ' y ' + k[2] + '. Tomalos y dejá que el silencio haga lo suyo.')]
         : [v('Ah, encontraste un número. Uno solo siempre se siente incompleto.'), '* ...', v('Los que le faltan son ' + k[1] + ' y ' + k[2] + '. Como los calcetines, nunca vienen solos.')]);
     }
     if (cd.hit) return say(['* No debería seguir hablándole.']);
     cd.talk++;
     if (cd.talk >= 5) return say([v('Te lo advertí.')], () => { S = 'blackout'; tt = 0; cd.hit = true; Sfx.scare(); });
-    const lines = [...(cd.talk % 2 === 0 ? ['* ...'] : []), v(ADVICE.splice(R(ADVICE.length), 1)[0] || 'Ya no me quedan consejos.')];
+    const tip = advice.splice(R(advice.length), 1)[0]; if (tip) flags.heard.push(tip);
+    const lines = [...(cd.talk % 2 === 0 ? ['* ...'] : []), v(tip || 'Ya no me quedan consejos.')];
     if (cd.talk === 3) lines.push(v('Se me está acabando la paciencia, muchacho.'));
     if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
     say(lines);
@@ -119,7 +131,7 @@
       she('...'),
       she('Perdón. No es nada. Es que nunca cambia nada.')], () => choose('¿Qué le decís?', ['¿Cuántas estaciones llegaste a contar?', 'Ya va a mejorar.', 'Quedarte callado.'], i => {
       flags.girl = ['estaciones', 'mejora', 'callado'][i];
-      say([she(['...Once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i])], () => {
+      say([she(['...Once. Siempre me duermo en la once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i])], () => {
       cd.demon = true; Sfx.scare(); shake = 0.3;
       say(['* "¿¡Viste eso!?"', she('...'), she('No.')], () => {
         cd.demon = false;
@@ -194,15 +206,34 @@
     if (tt >= 5) { S = 'play'; hurt(10); say(['* ...', '* ¿Cuánto tiempo pasó? Te duele la cabeza.']); }
   }
   let speaker = null;
-  function newGame() { flags = { girl: '', cry: '', own: 0, motive: '', msg: '' }; cars = buildCars(); car = 0; num = 1; sanity = 100; ending = null; setupCar(); }
+  const NAMES = ['Pasajero', 'Pasajera', 'Chica de pelo rosa', 'Anciano', 'Encapuchado', 'Pasajero de anteojos', 'Chica del celular', 'Chico de pelo blanco', 'Pasajera', 'Pasajera', 'Pasajera', 'Pasajero'];
+  const noFlags = () => ({ girl: '', cry: '', own: 0, motive: '', msg: '', sat: false, said: '', heard: [] });
+  function start(from) {
+    flags = Object.assign(noFlags(), from && from.flags); advice = ADVICE.filter(a => !flags.heard.includes(a)); cars = buildCars();
+    car = from ? from.car : 0; num = from ? from.num : 1; sanity = from ? Math.max(40, from.sanity) : 100; ending = null; setupCar();
+  }
+  const newGame = () => start(null);
   function setupCar() { speaker = null;
     const cd = cars[car]; snap = JSON.stringify(flags); timeLeft = cd.time; timeUp = false; demons = []; ghosts = []; puzzle = null; pStun = 0; doorCd = 2;
+    whisper = { t: 0, s: '', x: 0, y: 0 }; whT = 6; toast = 0; Scenes.reset();
     Object.assign(P, { x: 18, y: 156, dir: 'right', stun: 0, cool: 0 }); S = 'trans'; tt = 1.8;
+    data.save = { car, num, sanity, flags: JSON.parse(snap) }; persist();
   }
   function retryCar() { sanity = 55; flags = JSON.parse(snap); cars[car].solved = false; if (cars[car].reset) cars[car].reset(); setupCar(); }
-  function say(lines, done, face) { dlg = { lines: lines.slice(), i: 0, shown: 0, face: face == null ? null : face }; dlgDone = done || null; S = 'dialog'; }
+  // habla el pasajero solo en las líneas entre comillas (o si es la línea de la chica); el resto es Juanca
+  function npcOf(L) {
+    const o = speaker; if (!o) return null;
+    const talks = o.girl ? L.includes('Chica:') : L.startsWith('* "') && !L.includes('Viste eso');
+    if (!talks) return null;
+    if (o.cry) return { i: 12, name: 'Pasajero gris' };
+    if (o.pax == null || o.pax < 0) return null;
+    return { i: o.pax, name: o.girl ? 'Chica' : NAMES[o.pax] };
+  }
+  // cada línea queda como {t, who}: quién habla se decide al decirla (who null = Juanca)
+  function say(lines, done, face) { dlg = { lines: lines.map(L => typeof L === 'string' ? { t: L, who: npcOf(L) } : L), i: 0, shown: 0, face: face == null ? null : face }; dlgDone = done || null; S = 'dialog'; }
+  function note(text) { const cd = cars[car]; if (cd.notes.includes(text)) return; cd.notes.push(text); toast = 2.4; Sfx.note(); }
   function advance() {
-    const L = dlg.lines[dlg.i];
+    const L = dlg.lines[dlg.i].t;
     if (dlg.shown < L.length) { dlg.shown = L.length; return; }
     dlg.i++; dlg.shown = 0;
     if (dlg.i >= dlg.lines.length) { const d = dlgDone; dlg = null; dlgDone = null; S = 'play'; if (d) d(); }
@@ -213,29 +244,50 @@
     if (!puzzle) { puzzle = cd.make(); puzzle.win = onWin; puzzle.fail = onFail; }
     S = 'puzzle';
   }
-  function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, cd.after || null, F.SMILE); }
+  function onWin() { const cd = cars[car]; if (cd.win) cd.win(puzzle); cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, cd.after || null, F.SMILE); }
   function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
   function nextCar() {
     car = cars[car].next ? cars[car].next() : car + 1; num++; sanity = Math.min(100, sanity + 5); setupCar();
   }
-  function end(k) { ending = k; dlg = null; S = 'win'; Sfx.good(); }
-  // pregunta con opciones
-  function choose(q, opts, cb) { menu = { q, opts, sel: 0, cb }; S = 'choice'; }
+  function end(k) {
+    ending = k; dlg = null; S = 'win'; tt = 1.4;   // un respiro para no saltear el final sin querer
+    data.found = [...new Set([...(data.found || []), k])]; data.save = null; persist(); Sfx.ending(k === 'dos' || k === 'solo' || k === 'avisa');
+  }
+  // pregunta con opciones (arranca trabada un instante: que un E de más no elija solo)
+  function choose(q, opts, cb) { menu = { q, opts, sel: 0, cb, lock: 0.35 }; S = 'choice'; }
   function choiceKey(code) {
-    const d = dirOf(code);
-    if (d === 'u' || d === 'l') menu.sel = (menu.sel + menu.opts.length - 1) % menu.opts.length;
-    else if (d === 'd' || d === 'r') menu.sel = (menu.sel + 1) % menu.opts.length;
-    else if (isAct(code)) { const m = menu; menu = null; S = 'play'; held.u = held.d = held.l = held.r = 0; m.cb(m.sel); }
+    const d = dirOf(code), n = menu.opts.length;
+    if (d === 'u' || d === 'l') { menu.sel = (menu.sel + n - 1) % n; Sfx.tick(); }
+    else if (d === 'd' || d === 'r') { menu.sel = (menu.sel + 1) % n; Sfx.tick(); }
+    else if (isAct(code) && menu.lock <= 0) { const m = menu; menu = null; S = 'play'; held.u = held.d = held.l = held.r = 0; m.cb(m.sel); }
   }
   function drawChoice() {
-    c.fillStyle = '#000'; c.fillRect(8, 156, 304, 80); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 157.5, 301, 77);
-    UI.txt(c, menu.q, 18, 173, '#8a8a9a', 10);
-    let y = 188;
-    menu.opts.forEach((o, i) => {
+    const rows = menu.opts.map(o => wrap(o, 46)), h = 32 + rows.reduce((a, r) => a + r.length * 13 + 2, 0), y0 = 237 - h;
+    c.fillStyle = '#000'; c.fillRect(8, y0, 304, h); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, y0 + 1.5, 301, h - 3);
+    UI.sanity = 100;   // las opciones siempre se leen bien: de ellas depende el final
+    UI.txt(c, menu.q, 18, y0 + 17, '#8a8a9a', 10);
+    let y = y0 + 32;
+    rows.forEach((r, i) => {
       const on = i === menu.sel;
-      wrap(o, 46).forEach((ln, j) => { UI.txt(c, (j ? '  ' : on ? '♥ ' : '  ') + ln, 18, y, on ? '#e8d44a' : '#fff', 10); y += 13; });
+      r.forEach((ln, j) => { UI.txt(c, (j ? '  ' : on ? '♥ ' : '  ') + ln, 18, y, on ? '#e8d44a' : '#fff', 10); y += 13; });
       y += 2;
     });
+    UI.sanity = sanity;
+  }
+  // libreta: el objetivo del vagón y las pistas que ya viste (abrirla detiene el tiempo)
+  function drawNotes() {
+    const cd = cars[car];
+    c.fillStyle = '#d8d0b8'; c.fillRect(20, 24, 280, 204); c.strokeStyle = '#4a3a28'; c.lineWidth = 2; c.strokeRect(20, 24, 280, 204);
+    c.fillStyle = '#b0445a'; c.fillRect(34, 26, 1, 200);
+    UI.sanity = 100;
+    UI.txt(c, 'LIBRETA', 165, 40, '#3a2f22', 11, 'center');
+    let y = 56;
+    wrap(cd.solved ? 'La puerta está abierta.' : cd.goal, 41).forEach(l => { UI.txt(c, l, 40, y, '#7a1f1f', 10); y += 12; });
+    y += 5;
+    if (!cd.notes.length) UI.txt(c, 'Todavía no anotaste nada.', 40, y, '#6b6050', 9);
+    cd.notes.forEach(n => wrap(n, 45).forEach((l, i) => { if (y < 208) { UI.txt(c, (i ? '  ' : '· ') + l, 40, y, '#1c1622', 9); y += 11; } }));
+    UI.txt(c, '[L] cerrar · el tiempo está detenido', 165, 221, '#6b6050', 8, 'center');
+    UI.sanity = sanity;
   }
   const target = () => sanity < 30 ? Math.min(6, 1 + Math.floor((30 - sanity) / 5)) : 0;
 
@@ -252,8 +304,8 @@
   }
   function interact() {
     const cd = cars[car];
-    if (cd.code && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
-    if (cd.keyCode && !cd.key && Math.hypot(P.x + 4 - 200, P.y - 140) < 16) { cd.key = true; Sfx.good(); return say(['* Una llave con un teclado diminuto. Pide cuatro números.', '* Se abre con E cuando no tengas nada cerca.'], openPuzzle); }
+    if (cd.code && !cd.phone && Math.hypot(P.x + 4 - 160, P.y - 140) < 16) { cd.phone = true; Sfx.good(); speaker = null; note('Un celular con un "Control remoto". Pide tres números.'); return say(['* Un celular tirado. Tiene una sola aplicación: "Control remoto".', '* Se abre con E cuando no tengas nada cerca. Se maneja con las flechas.'], openPuzzle); }
+    if (cd.keyCode && !cd.key && Math.hypot(P.x + 4 - 200, P.y - 140) < 16) { cd.key = true; Sfx.good(); speaker = null; note('Una llave con teclado. Pide cuatro números.'); return say(['* Una llave con un teclado diminuto. Pide cuatro números.', '* Se abre con E cuando no tengas nada cerca.'], openPuzzle); }
     speaker = null;
     const o = near(); if (o && o.kind === 'ghost') speaker = o;
     if (cd.interact && cd.interact(o)) return;
@@ -266,9 +318,11 @@
     }));
     if (o.cry) return say([['* Llora sin hacer ruido.', '* "No era mi parada...", repite entre lágrimas.', '* Se tapa la cara. No quiere que lo mires.', '* "¿Vos sabés cuánto falta?" No espera respuesta.'][R(4)]]);
     if (o.phoneGirl) return say(++cd.ignored < 3 ? ['* La chica sigue mirando el celular.', '* ...'] : ['* ...', '* No creo que me vaya a responder.']);
-    if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Qué conveniente.']); }
+    if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); note('Tenés un alicate y el manual de cables.'); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Qué conveniente.']); }
+    if (o.kind === 'terminal' && cd.needTool && !cd.tool) note('Los cables piden una herramienta. Capaz hay algo en los asientos.');
     if (o.kind === 'terminal' && cd.needTool && !cd.tool) return say(['* Un montón de cables. Sin una herramienta no puedo hacer nada.']);
-    if (o.clue) cd.note = true;
+    if (o.clue) { cd.note = true; note('Una nota en un asiento: "Mi primer número es el ' + cd.code[0] + '."'); }
+    if (o.note) note(o.note);
     if (o.kind === 'terminal') { if (cars[car].solved) say(['* La terminal está apagada. Ya hiciste lo que tenías que hacer.']); else say(o.text, openPuzzle); }
     else say(o.text, null, o.kind === 'ghost' ? F.SURPRISE : null);
   }
@@ -295,7 +349,6 @@
     if (sanity < 60 && Math.random() < dt * (0.6 - sanity / 100)) ghosts.push({ x: 20 + R(260), y: 70 + R(120), t: 0.25 + Math.random() * 0.3, k: R(4) });
     ghosts.forEach(g => g.t -= dt); ghosts = ghosts.filter(g => g.t > 0);
     if (sanity < 55) { whT -= dt; if (whT <= 0) { whT = 5 + Math.random() * 7; whisper = { t: 2, s: WH[R(WH.length)], x: 20 + R(150), y: 60 + R(150) }; Sfx.whisper(); } }
-    whisper.t -= dt;
   }
   function updatePlay(dt) {
     const cd = cars[car]; doorCd -= dt; P.cool -= dt;
@@ -310,12 +363,13 @@
         if (!blocked(P.x + dx, P.y)) P.x += dx;
         if (!blocked(P.x, P.y + dy)) P.y += dy;
         P.ft += dt; P.fr = Math.floor(P.ft * 10) % 4; P.moving = true;
+        stepT -= dt; if (stepT <= 0) { stepT = 0.3; Sfx.step(); }
       } else { P.moving = false; P.fr = 0; }
     }
     // con la puerta abierta, si vas hacia la derecha el personaje se encamina solo al centro de la puerta
     if (cd.solved && held.r && P.x > 250 && Math.abs(P.y - 156) > 1) { const ny = P.y + (156 - P.y) * Math.min(1, dt * 5); if (!blocked(P.x, ny)) P.y = ny; }
     if (cd.solved && P.x >= 300 && !cd.onDoor) { nextCar(); return; }
-    if (cd.onDoor && !cd.solved && P.x >= 292 && doorCd <= 0) { doorCd = 3; cd.onDoor(); return; }
+    if (cd.onDoor && !cd.solved && P.x >= 292 && P.y >= 120 && P.y <= 180 && doorCd <= 0) { doorCd = 3; cd.onDoor(); return; }
     if (!cd.solved && P.x >= 292 && P.y >= 134 && P.y <= 164 && doorCd <= 0) { doorCd = 5; say(['* La puerta no cede. Algo en este vagón la mantiene cerrada.']); return; }
     const sp = 18 + Math.max(0, 30 - sanity) * 0.8;
     demons.forEach(d => {
@@ -335,13 +389,17 @@
     if (puzzle && puzzle.update) puzzle.update(dt);
   }
   function update(dt) {
-    t += dt; Sfx.update(sanity, dt); UI.sanity = sanity;
-    shake = Math.max(0, shake - dt * 3); flash = Math.max(0, flash - dt);
+    const cd = cars[car];
+    t += dt; Sfx.update(sanity, dt, S !== 'title' && !!cd && cd.mood === 'warm'); UI.sanity = sanity;
+    shake = Math.max(0, shake - dt * 3); flash = Math.max(0, flash - dt); whisper.t -= dt; toast -= dt; nArm -= dt;
+    if (cd) { if (!cd.solved) cd.opened = false; else if (!cd.opened) { cd.opened = true; Sfx.door(); } }   // la puerta se oye al abrirse
     if (S === 'play' || S === 'puzzle') tick(dt);
     if (S === 'play') updatePlay(dt);
     else if (S === 'puzzle') updatePuzzle(dt);
+    else if (S === 'choice') menu.lock -= dt;
+    else if (S === 'win') tt -= dt;
     else if (S === 'dialog') {
-      const L = dlg.lines[dlg.i], b = Math.floor(dlg.shown);
+      const L = dlg.lines[dlg.i].t, b = Math.floor(dlg.shown);
       dlg.shown = Math.min(L.length, dlg.shown + dt * 38);
       if (Math.floor(dlg.shown) > b && Math.floor(dlg.shown) % 3 === 0) Sfx.blip();
     } else if (S === 'blackout') updateBlackout(dt);
@@ -352,15 +410,21 @@
   addEventListener('keydown', e => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     Sfx.init();
+    if (e.code === 'KeyM' && !e.repeat) { data.mute = Sfx.mute(!data.mute); persist(); return; }
     const d = dirOf(e.code); if (d) held[d] = 1;
     const act = isAct(e.code), cancel = e.code === 'KeyX' || e.code === 'Escape';
     if (e.repeat && (act || cancel)) return;
-    if (S === 'title') { if (act) newGame(); }
+    const book = e.code === 'KeyL' || e.code === 'KeyQ';
+    if (S === 'title') {
+      if (act) { nArm = 0; start(saved()); }
+      else if (e.code === 'KeyN' && !e.repeat) { if (!saved() || nArm > 0) { nArm = 0; newGame(); } else { nArm = 3; Sfx.tick(); } }
+    }
     else if (S === 'over') { if (act) retryCar(); else if (cancel) newGame(); }
-    else if (S === 'win') { if (act) S = 'title'; }
+    else if (S === 'win') { if (act && tt <= 0) { S = 'title'; sanity = 100; } }
     else if (S === 'dialog') { if (act) advance(); }
     else if (S === 'choice') choiceKey(e.code);
-    else if (S === 'play') { if (act) interact(); }
+    else if (S === 'play') { if (act) interact(); else if (book && !e.repeat) { S = 'notes'; toast = 0; Sfx.tick(); } }
+    else if (S === 'notes') { if ((book || act || cancel) && !e.repeat) { S = 'play'; Sfx.tick(); } }
     else if (S === 'puzzle') {
       if (pStun > 0) return;
       if (cancel && !(puzzle.mode)) S = 'play'; else puzzle.key(e.code);
@@ -422,13 +486,15 @@
     [97, 167, 237].forEach(x => { c.fillStyle = '#0c0a10'; c.fillRect(x - 1, y0, 4, y1 - y0); c.fillStyle = '#8b8f9c'; c.fillRect(x, y0, 2, y1 - y0); });
   }
 
+  // caminando: 4 cuadros por dirección · parado de frente/espalda: respira (4 cuadros) · parado de lado: pose quieta
+  function playerFrame() {
+    const D = { down: 'F', up: 'B', left: 'L', right: 'R' }[P.dir], mv = P.moving && P.stun <= 0;
+    return mv ? 'w' + D + (P.fr & 3) : (D === 'F' || D === 'B') ? 'i' + D + (Math.floor(t * 2.5) & 3) : 's' + D;
+  }
   function drawPlayer() {
     const cx = Math.round(P.x + 4), fy = Math.round(P.y + 1);
     if (!Art.ready) { c.drawImage(Sprites.player[P.dir][P.fr % 2], cx - 5, fy - 13); return; }
-    const D = { down: 'F', up: 'B', left: 'L', right: 'R' }[P.dir], mv = P.moving && P.stun <= 0;
-    // caminando: 4 cuadros por dirección · parado de frente/espalda: respira (4 cuadros) · parado de lado: pose quieta
-    const k = mv ? 'w' + D + (P.fr & 3) : (D === 'F' || D === 'B') ? 'i' + D + (Math.floor(t * 2.5) & 3) : 's' + D;
-    const y = drawFeet(k, cx, fy, false);
+    const y = drawFeet(playerFrame(), cx, fy, false);
     if (P.stun > 0) UI.txt(c, '!', cx, y - 1, '#e02020', 14, 'center');
     else if (whisper.t > 0) UI.txt(c, '?', cx, y - 1, '#e8d44a', 12, 'center');
   }
@@ -450,16 +516,13 @@
   function drawWorld() {
     const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
     c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
-    for (let k = 0; k < 3; k++) {
-      const wx = 36 + k * 100;
-      c.fillStyle = '#2b2638'; c.fillRect(wx - 3, 22, 50, 32); c.fillStyle = '#04040a'; c.fillRect(wx, 25, 44, 26);
-      c.fillStyle = '#34345a'; for (let i = 0; i < 5; i++) c.fillRect(wx + 43 - ((t * 70 + i * 19 + k * 7) % 44), 25, 1, 26);
-    }
+    Scenes.windows(c, cd, t);
     if (sanity < 35 && Math.sin(t * 2.3) > 0.6) { c.fillStyle = '#e02020'; c.fillRect(148, 36, 3, 3); c.fillRect(162, 36, 3, 3); }
     c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
     c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
     c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
+    Scenes.floor(c, cd);
     for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
     if (Props.ready) {   // puertas: un hueco oscuro enmarcado con barras metálicas; la de la derecha se llena de una luz verde tenue cuando se abre
       // paredes de las puntas del vagón
@@ -503,13 +566,21 @@
     // tableros empotrados en la pared, por delante de la baranda
     if (Props.ready) cd.objs.forEach(o => { if (o.kind === 'terminal') { const top = o.y < 128; seatsDepth.push({ y: top ? 92.6 : 231, f: () => Props.draw(c, cd.solved ? 1 : 0, o.x + o.w / 2, top ? 91 : 210) }); } });
     seatsDepth.push({ y: 92.5, f: () => drawRail(46, 46, 92) }, { y: 230, f: () => drawRail(174, 174, 219) });
+    if (cd.mood === 'echo' || cd.mood === 'elder') seatsDepth.push({ y: 92.7, f: () => Scenes.cane(c) });
+    Scenes.echo(c, cd, P, playerFrame());
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
-    drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(cd.warm ? r * 1.6 : r));
-    if (cd.warm) { c.fillStyle = 'rgba(255,160,60,.10)'; c.fillRect(0, 18, W, H - 18); }
-    if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
+    drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r * (cd.mood === 'warm' ? 1.6 : cd.mood === 'dawn' ? 1.25 : 1)));
+    Scenes.glow(c, cd, t, P);
+    if (!cd.solved) cd.objs.forEach(o => { if (o.kind !== 'terminal') return;
+      const g = c.createRadialGradient(o.x + 10, o.y + 10, 1, o.x + 10, o.y + 10, 20);
+      g.addColorStop(0, 'rgba(60,255,140,.2)'); g.addColorStop(1, 'rgba(60,255,140,0)');
+      c.fillStyle = g; c.fillRect(o.x - 10, o.y - 10, 40, 40);
+    });
     const o = S === 'play' ? near() : null;
     if (o && blink) UI.txt(c, '[E]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
+    const onFloor = x => Math.hypot(P.x + 4 - x, P.y - 140) < 16;   // celular o llave tirados en el pasillo
+    if (!o && S === 'play' && blink) [cd.code && !cd.phone && 160, cd.keyCode && !cd.key && 200].forEach(x => { if (x && onFloor(x)) UI.txt(c, '[E]', x, 126, '#e8d44a', 10, 'center'); });
     ghosts.forEach(g => {
       c.globalAlpha = 0.4;
       if (Art.ready) drawFeet('di' + g.k, Math.round(g.x + 8), Math.round(g.y + 24), false); else c.drawImage(Sprites.demon, g.x, g.y);
@@ -521,7 +592,7 @@
   function drawPuzzle() {
     c.fillStyle = '#0b0b12'; c.fillRect(10, 24, 300, 196); c.strokeStyle = '#d9d9e3'; c.lineWidth = 2; c.strokeRect(10, 24, 300, 196);
     const box = (x, y, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
-    if (puzzle.title === 'CONTROL REMOTO') {          // pantalla del celular, acostado
+    if (puzzle.title === 'CONTROL REMOTO' || puzzle.phone) {          // pantalla del celular, acostado
       box(22, 28, 276, 176, 16, '#4a464f'); box(26, 32, 268, 168, 13, '#0b0b12'); box(34, 36, 252, 160, 6, '#12212e');
       box(28, 100, 3, 32, 1, '#000'); box(289, 108, 3, 16, 1, '#4a464f');
       UI.txt(c, '▂▄▆  3:33', 280, 48, '#9fe8ff', 8, 'right');
@@ -540,9 +611,10 @@
     const cd = cars[car];
     c.fillStyle = '#000'; c.fillRect(0, 0, W, 18);
     UI.txt(c, 'VAGÓN ' + num, 6, 13, '#d9d9e3');
+    UI.txt(c, 'L libreta', 66, 13, toast > 0 && Math.floor(t * 5) % 2 ? '#e8d44a' : '#6b6b7d', 8);
     if (!cars[car].story) {
       const s = Math.ceil(timeLeft), low = timeLeft < 15 || timeUp;
-      if (cd.solved) UI.txt(c, 'A SALVO', 120, 13, '#3fcf7a');
+      if (cd.solved) UI.txt(c, 'A SALVO', 115, 13, '#3fcf7a');
       else UI.txt(c, (timeUp ? '00:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60)), 120, 13, low && Math.floor(t * 3) % 2 ? '#7a1010' : (low ? '#e03030' : '#d9d9e3'));
     }
     // corazoncito (late más rápido con poca cordura)
@@ -551,6 +623,7 @@
     UI.txt(c, 'CORDURA', 178, 13, '#d9d9e3', 9);
     c.strokeStyle = '#d9d9e3'; c.lineWidth = 1; c.strokeRect(236.5, 4.5, 76, 9);
     c.fillStyle = sanity > 50 ? '#e8d44a' : sanity > 25 ? '#e08a2a' : '#d02020'; c.fillRect(238, 6, 73 * sanity / 100, 6);
+    if (toast > 0 && S !== 'notes' && S !== 'puzzle') { c.globalAlpha = Math.min(1, toast); c.fillStyle = '#d8d0b8'; c.fillRect(6, 21, 84, 13); UI.txt(c, 'Anotado (L)', 48, 30, '#1c1622', 8, 'center'); c.globalAlpha = 1; }
   }
   // expresión del retrato: la que pide la línea de diálogo o, si no, la que corresponde a la cordura
   function faceKey() {
@@ -559,25 +632,15 @@
     if (sanity < 55) return 'e' + [F.NERVOUS, F.NEUTRAL, F.CONFUSED, F.NERVOUS][Math.floor(t / 2) % 4];
     return 'e' + F.NEUTRAL;
   }
-  const NAMES = ['Pasajero', 'Pasajera', 'Chica de pelo rosa', 'Anciano', 'Encapuchado', 'Pasajero de anteojos', 'Chica del celular', 'Chico de pelo blanco', 'Pasajera', 'Pasajera', 'Pasajera', 'Pasajero'];
-  // habla el pasajero solo en las líneas entre comillas (o si es la línea de la chica); el resto es Juanca
-  function npcOf(L) {
-    const o = speaker; if (!o || !Faces.ready) return null;
-    const talks = o.girl ? L.includes('Chica:') : L.startsWith('* "') && !L.includes('Viste eso');
-    if (!talks) return null;
-    if (o.cry) return { i: 12, name: 'Pasajero gris' };
-    if (o.pax < 0) return null;
-    return { i: o.pax, name: o.girl ? 'Chica' : NAMES[o.pax] };
-  }
   function drawDialog() {
     c.fillStyle = '#000'; c.fillRect(8, 164, 304, 68); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 165.5, 301, 65);
     const hasFace = Art.ready, tx = hasFace ? 76 : 18;
-    const L = dlg.lines[dlg.i], wl = wrap(L, hasFace ? 37 : 46); let rem = Math.floor(dlg.shown);
+    const line = dlg.lines[dlg.i], L = line.t, wl = wrap(L, hasFace ? 37 : 46); let rem = Math.floor(dlg.shown);
     // el retrato no tiene boca que se mueva: mientras habla, rebota 1 px
-    const npc = npcOf(L), who = npc ? npc.name : 'Juanca', nw = who.length * 6 + 12;
+    const npc = line.who, who = npc ? npc.name : 'Juanca', nw = who.length * 6 + 12;
     c.fillStyle = '#000'; c.fillRect(14, 151, nw, 14); c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(14.5, 151.5, nw - 1, 13);
     UI.txt(c, who, 20, 161, '#e8d44a', 10);
-    if (hasFace) { const fy = 172 + (dlg.shown < L.length && Math.floor(t * 8) % 2 ? 1 : 0); if (npc) Faces.draw(c, npc.i, 17, fy); else Art.draw(c, faceKey(), 17, fy); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
+    if (hasFace) { const fy = 172 + (dlg.shown < L.length && Math.floor(t * 8) % 2 ? 1 : 0); if (npc && Faces.ready) Faces.draw(c, npc.i, 17, fy); else Art.draw(c, faceKey(), 17, fy); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
     wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, tx, 184 + i * 14, '#fff', 10); });
     if (dlg.shown >= L.length && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
   }
@@ -589,9 +652,12 @@
     if (Art.ready) Art.draw(c, 'big', 232, 104 + Math.round(Math.sin(t * 2)));
     UI.txt(c, 'JUANCA', 160, 78, '#d9d9e3', 30, 'center');
     UI.txt(c, 'EL TREN DE LAS 3:33', 160, 100, '#b01830', 11, 'center');
-    if (Math.floor(t * 2) % 2 === 0) UI.txt(c, '[ E ]  EMPEZAR', 160, 150, '#e8d44a', 12, 'center');
-    UI.txt(c, 'Flechas/WASD: mover · E: hablar/aceptar · X: salir', 160, 200, '#6b6b7d', 8, 'center');
-    UI.txt(c, 'Resolvé el puzzle de cada vagón antes de que se acabe el tiempo.', 160, 214, '#6b6b7d', 8, 'center');
+    const sv = saved(), n = (data.found || []).length;
+    if (Math.floor(t * 2) % 2 === 0) UI.txt(c, sv ? '[ E ]  CONTINUAR' : '[ E ]  EMPEZAR', 160, 142, '#e8d44a', 12, 'center');
+    if (sv) UI.txt(c, nArm > 0 ? '¿Borrar la partida? [N] otra vez' : 'vagón ' + sv.num + '  ·  [N] de nuevo', 160, 158, nArm > 0 ? '#e03030' : '#8a8a9a', 9, 'center');
+    if (n) UI.txt(c, 'Finales: ' + n + ' de ' + Object.keys(Story.ENDINGS).length, 160, 176, '#b8a860', 9, 'center');
+    UI.txt(c, 'Flechas/WASD: mover · E: hablar · X: salir · L: libreta', 160, 200, '#6b6b7d', 8, 'center');
+    UI.txt(c, 'M: sonido · Lo que elijas decir cambia cómo termina.', 160, 214, '#6b6b7d', 8, 'center');
     UI.txt(c, 'Si perdés la cordura... ellos vienen.', 160, 226, '#6b1020', 8, 'center');
   }
   function drawOver() {
@@ -601,16 +667,20 @@
     UI.txt(c, 'LA LOCURA TE ALCANZÓ', 160, 100, '#e02020', 18, 'center');
     UI.txt(c, 'Los demonios ya no te dejan jugar.', 160, 124, '#d9d9e3', 10, 'center');
     if (Art.ready) { const s = Art.size('pKnees'); Art.draw(c, 'pKnees', 160 - s[0] / 2, 186 - s[1] - 4 + Math.round(Math.sin(t * 5))); }
-    UI.txt(c, '[E] Reintentar vagón     [X] Nuevo juego', 160, 190, '#e8d44a', 10, 'center');
+    UI.sanity = 100; UI.txt(c, '[E] Reintentar vagón     [X] Nuevo juego', 160, 214, '#e8d44a', 10, 'center');
   }
   function drawWin() {
-    const e = Story.ENDINGS[ending];
+    const e = Story.ENDINGS[ending], total = Object.keys(Story.ENDINGS).length;
     c.fillStyle = '#05050a'; c.fillRect(0, 0, W, H);
-    UI.txt(c, e.title, 160, 66, '#d9d9e3', 18, 'center');
-    wrap(e.text, 40).forEach((l, i) => UI.txt(c, l, 160, 96 + i * 14, '#8a8a9a', 10, 'center'));
-    UI.txt(c, 'Final ' + e.n + ' de ' + Object.keys(Story.ENDINGS).length, 160, 146, '#e8d44a', 10, 'center');
-    if (Art.ready) Art.draw(c, 'pFront', 24, 196 - Art.size('pFront')[1]);
-    UI.txt(c, '[E] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
+    UI.sanity = 100;
+    Scenes.ending(c, ending, t);
+    UI.txt(c, e.title, 160, 124, '#d9d9e3', 15, 'center');
+    let y = 141;
+    wrap(e.text, 50).forEach(l => { UI.txt(c, l, 160, y, '#9a9aae', 9, 'center'); y += 11; });
+    y += 5;
+    Story.epilogue(ending, flags).forEach(line => wrap(line, 50).forEach(l => { UI.txt(c, l, 160, y, '#e8e0c0', 9, 'center'); y += 11; }));
+    UI.txt(c, 'Final ' + e.n + ' de ' + total + '  ·  descubiertos ' + (data.found || []).length, 160, 220, '#e8d44a', 9, 'center');
+    if (tt <= 0) UI.txt(c, '[E] Volver al título', 160, 233, '#6b6b7d', 8, 'center');
   }
   function drawTrans() {
     c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
@@ -632,9 +702,9 @@
     else if (S === 'over') drawOver();
     else if (S === 'win') drawWin();
     else if (S === 'trans') drawTrans();
-    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); if (S === 'choice') drawChoice(); }
+    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); if (S === 'choice') drawChoice(); if (S === 'notes') drawNotes(); }
     c.restore();
-    if (S !== 'title') fx();
+    if (S !== 'title' && S !== 'win') fx();
   }
 
   let last = 0;
