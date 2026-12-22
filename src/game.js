@@ -83,14 +83,38 @@
     o4[4].text = ['* Entre los cojines hay una hoja de instrucciones.', '* "Cada color es un número: ' + tones.map((c, i) => c + ' ' + digits[i]).join(', ') + '."', '* "Preguntá a los pasajeros y leelos de izquierda a derecha, sin importar de qué lado estén."'];
     out.push({ title: 'La llave', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
       intro: ['* Vagón 4. ...', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
-    // 5 — Reloj
-    const h = 1 + R(12), m = 5 * R(12), fmt = h + ':' + (m < 10 ? '0' : '') + m;
-    out.push({ title: 'El reloj roto', time: 100, intro: ['* Vagón 5. El reloj de la estación está detenido.', '* Alguien anotó la hora en algún lado.'], objs: lay(4, { 0: `* Un reloj de bolsillo roto. Las agujas marcan las ${fmt}.`, 6: note(`El tren se detuvo a las ${fmt}. Nunca volvió a arrancar.`) }, 4), make: () => Puzzles.Clock(h, m), done: ['* El reloj vuelve a andar. Tic. Tic. Tic.'] });
-    // 6 — Espejo
-    out.push({ title: 'El espejo', time: 90, intro: ['* Vagón 6. Un espejo enorme ocupa la pared.', '* Tu reflejo tarda en moverse.'], objs: lay(5, { 1: note('Lo que ves en el espejo no es lo que hay. Buscá lo que NO coincide.') }, 5), make: () => Puzzles.Mirror(), done: ['* El espejo se rompe en mil pedazos. La puerta se abre.'] });
-    // 7 — Final
-    const code2 = [num(), num(), num()];
-    out.push({ title: 'El conductor', time: 170, intro: ['* Vagón 7. La cabina del conductor.', '* La puerta tiene tres cerraduras. Hay que pasarlas todas.', '* Las pistas del candado están en los asientos.'], objs: lay(5, { 0: note('Primero: ' + code2[0]), 3: note('Segundo: ' + code2[1]), 6: note('Tercero: ' + code2[2]) }, 6), make: () => Puzzles.Chain([() => Puzzles.Simon(6), () => Puzzles.Lock(code2), () => Puzzles.Mirror()]), done: ['* Las tres cerraduras ceden. La puerta final se abre.'] });
+    // 5 — La hora del choque: se deduce cruzando tres datos
+    const mm = n => '3:' + n;
+    const st = 35 + 5 * R(3), gap = 5 * (1 + R(2)), crash = st + gap;
+    const o5 = lay(4, {}, 0);
+    Object.assign(o5[1], { kind: 'ghost', pax: 5, side: 0, text: ['* "Cuando pasamos la segunda estación miré mi reloj de bolsillo."', '* "Marcaba las ' + mm(st + 10) + '."'] });
+    Object.assign(o5[3], { kind: 'ghost', pax: 7, side: 1, text: ['* "Fue a las 3:33. Acá siempre son las 3:33."', '* "...Por eso sé que me equivoco."'] });
+    Object.assign(o5[6], { kind: 'ghost', pax: 0, side: 0, text: ['* "De la segunda estación hasta el golpe pasaron ' + gap + ' minutos."', '* "Los conté. Los sigo contando."'] });
+    o5[2].text = ['* Entre los cojines hay un papel de relojería.', '* "Reloj de bolsillo del señor de anteojos: ADELANTA 10 minutos."'];
+    o5[4].text = ['* Un reloj sin agujas en la pared, y abajo una perilla para ponerlo en hora.'];
+    out.push({ title: 'La hora', time: 160, clockWall: true, crash, objs: o5, make: () => Puzzles.Clock(3, crash),
+      intro: ['* Vagón 5. Un reloj sin hora cuelga de la pared.', '* "¿A qué hora fue?", susurra alguien. Alguno de ellos tiene que saberlo.'],
+      done: ['* Las agujas se clavan. Esa es la hora.', '* Un chirrido. Las luces. La chica levantó la vista del piso y te miró.', '* La puerta se abre.'] });
+    // 6 — El espejo: lo que recuerda contra lo que pasó
+    const o6 = lay(5, {}, 0);
+    o6[0].text = ['* "Me quedé quieto." Está escrito en el respaldo, muchas veces, con tu letra.'];
+    o6[2].text = ['* Hay vidrios chiquitos entre los cojines. No son de este vagón.'];
+    o6[7].text = ['* Te miran las manos. Tenés un corte viejo en la palma.'];
+    o6[5].text = ['* Un tablero. Muestra dos imágenes: la que repetís y la que pasó.'];
+    out.push({ title: 'El espejo', time: 110, mirrorWall: true, objs: o6, make: () => Puzzles.Memory(),
+      intro: ['* Vagón 6. Un espejo enorme ocupa la pared.', '* Tu reflejo tarda en moverse. "No hiciste nada", dice sin abrir la boca.'],
+      done: ['* El espejo se raja de lado a lado.', '* No te quedaste quieto. Rompiste el vidrio. Le diste la mano.', '* Que no alcanzara no significa que no hayas hecho nada. La puerta se abre.'] });
+    // 7 — La cabina
+    const o7 = lay(5, {}, 0);
+    o7[0].text = ['* Escrito con tiza: "El anciano. Primero: ' + c1[0] + '."'];
+    o7[3].text = ['* Escrito con tiza: "El anciano. Segundo: ' + c1[1] + '."'];
+    o7[6].text = ['* Escrito con tiza: "El anciano. Tercero: ' + c1[2] + '."'];
+    o7[2].text = ['* Un informe arrugado: "Colisión a las ' + mm(crash) + '. El otro tren apareció a 90 metros."'];
+    o7[5].text = ['* La cabina: un candado, un reloj y, detrás, el freno.'];
+    out.push({ title: 'El conductor', time: 180, cabWall: true, objs: o7,
+      make: () => Puzzles.Chain([() => Puzzles.Lock(c1), () => Puzzles.Clock(3, crash), () => Puzzles.Brake()]),
+      intro: ['* Vagón 7. La cabina. No hay conductor.', '* Hay dos trabas antes del freno. Lo que viste en el viaje las abre.'],
+      done: ['* El freno está puesto. El tren no para a tiempo. Nunca iba a parar.', '* Noventa metros. Necesitaba cuatrocientos.', '* No podías frenarlo. Nadie podía.', '* La puerta final se abre.'] });
     out.forEach(o => o.solved = false);
     return out;
   }
@@ -218,7 +242,7 @@
   function onWin() { const cd = cars[car]; cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, null, F.SMILE); }
   function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
   function nextCar() {
-    if (car >= TOTAL - 1) { say(['* La última puerta se abre. Afuera no hay nada. Solo luz.', '* El tren se detiene. Por primera vez en mucho tiempo, hay silencio.'], () => { S = 'win'; Sfx.good(); }, F.SMILE); return; }
+    if (car >= TOTAL - 1) { say(['* Del otro lado no hay vías. Es el techo de tu cuarto.', '* Pasaron ocho meses. El celular vibra: "¿Tomamos algo? Cuando puedas, sin apuro."', '* Lo mirás un rato largo. Escribís: "Sí. Voy."'], () => { S = 'win'; Sfx.good(); }, F.SMILE); return; }
     car++; sanity = Math.min(100, sanity + 5); setupCar();
   }
   const target = () => sanity < 30 ? Math.min(6, 1 + Math.floor((30 - sanity) / 5)) : 0;
@@ -423,7 +447,7 @@
     else c.drawImage(Sprites.demon, x - 8 * s * 4, y - 8 * s * 4, 16 * s * 4, 16 * s * 4);
     c.globalAlpha = 1;
   }
-  let seatsDemon = null;
+  let seatsDemon = null, trail = [160];
   function drawWorld() {
     const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
     c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
@@ -433,6 +457,12 @@
       c.fillStyle = '#34345a'; for (let i = 0; i < 5; i++) c.fillRect(wx + 43 - ((t * 70 + i * 19 + k * 7) % 44), 25, 1, 26);
     }
     if (sanity < 35 && Math.sin(t * 2.3) > 0.6) { c.fillStyle = '#e02020'; c.fillRect(148, 36, 3, 3); c.fillRect(162, 36, 3, 3); }
+    if (cd.mirrorWall) {   // espejo: el reflejo llega tarde
+      trail.push(P.x); if (trail.length > 45) trail.shift();
+      c.fillStyle = '#8b8f9c'; c.fillRect(30, 21, 260, 41); c.fillStyle = '#1a2436'; c.fillRect(33, 24, 254, 35);
+      c.fillStyle = 'rgba(190,220,255,.08)'; for (let x = 50; x < 280; x += 70) c.fillRect(x, 24, 9, 35);
+    }
+    if (cd.cabWall) { c.fillStyle = '#04040a'; c.fillRect(120, 21, 80, 36); }
     c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
     c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
@@ -483,6 +513,23 @@
     [{ y: P.y + 1, f: drawPlayer }, ...demons.map(d => ({ y: d.y + 13, f: () => drawDemon(d) })), ...seatsDepth, ...(cd.demon && seatsDemon ? [seatsDemon] : [])].sort((a, b) => a.y - b.y).forEach(o => o.f());
     let r = 60 + sanity * 0.7; if (sanity < 60) r *= 1 + 0.04 * Math.sin(t * 31 + Math.sin(t * 7) * 4);
     drawLight(Math.round(P.x + 4), Math.round(P.y - 4), Math.round(r));
+    if (cd.mirrorWall && !cd.solved && Art.ready) {
+      c.save(); c.beginPath(); c.rect(33, 24, 254, 35); c.clip(); c.globalAlpha = 0.3;
+      const z = Art.size('iF0'); Art.draw(c, 'iF0', Math.round(trail[0] + 4 - z[0] / 2), 30); c.restore();
+    }
+    if (cd.clockWall) {   // reloj sin hora (se clava en la hora del choque al resolverlo)
+      c.fillStyle = '#c9c3b0'; c.beginPath(); c.arc(160, 40, 17, 0, 7); c.fill();
+      c.strokeStyle = '#4a464f'; c.lineWidth = 2; c.beginPath(); c.arc(160, 40, 17, 0, 7); c.stroke();
+      const hand = (a, len) => { c.strokeStyle = '#1c1622'; c.lineWidth = 2; c.beginPath(); c.moveTo(160, 40); c.lineTo(160 + Math.sin(a) * len, 40 - Math.cos(a) * len); c.stroke(); };
+      if (cd.solved) { hand((3 + cd.crash / 60) * Math.PI / 6, 8); hand(cd.crash / 60 * Math.PI * 2, 13); }
+      else { c.fillStyle = '#1c1622'; c.fillRect(159, 39, 3, 3); }
+      c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(142, 22, 36, 36);
+    }
+    if (cd.cabWall && !cd.solved) {   // una luz que viene de frente
+      const r = 2 + (Math.sin(t * 0.8) + 1) * 3;
+      c.fillStyle = 'rgba(255,240,190,.18)'; c.beginPath(); c.arc(160, 39, r * 2, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,243,196,.8)'; c.beginPath(); c.arc(160, 39, r * .6, 0, 7); c.fill();
+    }
     if (!cd.solved) cd.objs.forEach(o => { if (o.kind === 'terminal') { c.fillStyle = 'rgba(60,255,140,.13)'; c.beginPath(); c.arc(o.x + 10, o.y + 10, 16, 0, 7); c.fill(); } });
     const o = S === 'play' ? near() : null;
     if (o && blink) UI.txt(c, '[E]', o.x + o.w / 2, o.y - 8, '#e8d44a', 10, 'center');
@@ -581,8 +628,8 @@
   }
   function drawWin() {
     c.fillStyle = '#05050a'; c.fillRect(0, 0, W, H);
-    UI.txt(c, 'EL TREN SE DETIENE', 160, 100, '#d9d9e3', 18, 'center');
-    UI.txt(c, 'Saliste. Con la cordura que te quedó.', 160, 124, '#8a8a9a', 10, 'center');
+    UI.txt(c, 'TE DESPERTASTE', 160, 100, '#d9d9e3', 18, 'center');
+    UI.txt(c, 'Hoy no es igual que ayer.', 160, 124, '#8a8a9a', 10, 'center');
     UI.txt(c, 'Cordura final: ' + Math.round(sanity) + '%', 160, 144, '#e8d44a', 10, 'center');
     if (Art.ready) Art.draw(c, 'pFront', 24, 196 - Art.size('pFront')[1]);
     UI.txt(c, '[E] Volver al título', 160, 190, '#6b6b7d', 10, 'center');
