@@ -128,7 +128,7 @@ const Story = (() => {
         own: () => f().cry === 'juntos' ? 'No sé. Si querés, nos fijamos juntos.' : 'No sé. Pero podés mirar por la ventana.' },
       { slot: 2, pax: 9, name: 'Pasajera', q: 'Todos los días son iguales. ¿Qué hago?', old: '"La sopa enseña paciencia."',
         own: () => f().girl === 'estaciones' ? 'Contá las estaciones. Aunque sea hasta once.' : 'Acordate de una cosa chiquita. Una sola.' },
-      { slot: 7, pax: 11, name: 'Pasajero', q: 'Nadie me escribe. ¿Para qué voy a bajar?', old: '"Una puerta cerrada es solo una pared."',
+      { slot: 3, pax: 11, name: 'Pasajero', q: 'Nadie me escribe. ¿Para qué voy a bajar?', old: '"Una puerta cerrada es solo una pared."',
         own: () => ({ vuelvo: 'Fijate bien. A mí me estaban esperando.', todobien: 'Contestá en serio, aunque sea una vez.' }[f().msg] || 'Escribí vos primero. Yo no me animé.') }
     ];
     ASKS.forEach(a => Object.assign(o7[a.slot], { kind: 'ghost', pax: a.pax, side: 0, ask: a }));
