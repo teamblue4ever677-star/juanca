@@ -206,7 +206,7 @@ const Story = (() => {
         choose('¿Qué le decís?', ['¿Volviste a contarlas?', 'Vení conmigo. Va a estar todo bien.', 'No sé cuál es. Bajo igual.'], i => {
           c8.asked = i;
           say([she([f().girl === 'estaciones' ? '...Desde que preguntaste. Voy once.' : '¿Contar? Eso lo dejé hace mucho.',
-            f().girl === 'mejora' ? 'Otra vez con que va a estar bien.' : 'Eso no lo sabés.', 'Mirá vos.'][i])]);
+            f().girl === 'mejora' ? 'Otra vez con que va a estar bien.' : 'Eso no lo sabés.', '...Sin saber cuál. No se me había ocurrido.'][i])]);
         }));
       return true;
     };

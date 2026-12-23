@@ -69,7 +69,7 @@
     Object.assign(o1[1], { kind: 'ghost', pax: 3, side: 1, elder: true });
     o1[6].clue = true;
     out.push({ title: 'El anciano', goal: 'Abrir la puerta del fondo.', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
-      intro: ['* El traqueteo te despierta. Son las 3:33.', '* Estás en un subte que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.', '* (L abre la libreta. M apaga el sonido.)'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
+      intro: ['* El traqueteo te despierta. Son las 3:33.', '* Estás en un tren que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.', '* (L abre la libreta. M apaga el sonido.)'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
     // 2 — La chica (sin puzzle)
     const o2 = lay(-1, {}, 0);
     Object.assign(o2[2], { kind: 'ghost', pax: 1, side: 0, girl: true });
@@ -120,6 +120,9 @@
     if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
     say(lines);
   }
+  // escena sin texto: se queda así hasta que el jugador apriete E (trabada un instante, por el E de más)
+  let pause = null;
+  function waitKey(done) { pause = { lock: 0.6, done }; S = 'pause'; }
   function talkGirl() {
     const cd = cars[car], she = x => '* Chica: "' + x + '"';
     if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
@@ -133,10 +136,10 @@
       flags.girl = ['estaciones', 'mejora', 'callado'][i];
       say([she(['...Once. Siempre me duermo en la once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i])], () => {
       cd.demon = true; Sfx.scare(); shake = 0.3;
-      say(['* "¿¡Viste eso!?"', she('...'), she('No.')], () => {
+      waitKey(() => say(['* "¿¡Viste eso!?"', she('...'), she('No.')], () => {
         cd.demon = false;
         say(['* ...', '* Creo que no dormí bien hoy.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
-      });
+      }));
       });
     }));
   }
@@ -397,6 +400,7 @@
     if (S === 'play') updatePlay(dt);
     else if (S === 'puzzle') updatePuzzle(dt);
     else if (S === 'choice') menu.lock -= dt;
+    else if (S === 'pause') pause.lock -= dt;
     else if (S === 'win') tt -= dt;
     else if (S === 'dialog') {
       const L = dlg.lines[dlg.i].t, b = Math.floor(dlg.shown);
@@ -423,6 +427,7 @@
     else if (S === 'win') { if (act && tt <= 0) { S = 'title'; sanity = 100; } }
     else if (S === 'dialog') { if (act) advance(); }
     else if (S === 'choice') choiceKey(e.code);
+    else if (S === 'pause') { if (act && pause.lock <= 0) pause.done(); }
     else if (S === 'play') { if (act) interact(); else if (book && !e.repeat) { S = 'notes'; toast = 0; Sfx.tick(); } }
     else if (S === 'notes') { if ((book || act || cancel) && !e.repeat) { S = 'play'; Sfx.tick(); } }
     else if (S === 'puzzle') {
@@ -531,8 +536,7 @@
     if (v) {   // piso y paredes con las piezas nuevas
       Train.tile(c, v.piso, 0, 64, W, 148);
       c.fillStyle = 'rgba(14,10,22,.3)'; c.fillRect(0, 64, W, 148);
-      if (v.alfombra) Train.tile(c, 'alfombra', 16, 98, 288, 90);
-      else { c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1); }
+      const al = Train.r.alfombra; c.drawImage(Train.img, al[0], al[1], al[2], al[3], 16, 98, 288, 90);   // entera: repetida se notaba el empalme
       Train.tile(c, v.pared, 0, 212, W, 28, 18);
     }
     Scenes.floor(c, cd);
@@ -720,7 +724,7 @@
     else if (S === 'over') drawOver();
     else if (S === 'win') drawWin();
     else if (S === 'trans') drawTrans();
-    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); if (S === 'choice') drawChoice(); if (S === 'notes') drawNotes(); }
+    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); if (S === 'choice') drawChoice(); if (S === 'notes') drawNotes(); if (S === 'pause' && pause.lock <= 0 && Math.floor(t * 2) % 2 === 0) UI.txt(c, '[E]', 160, 222, '#e8d44a', 10, 'center'); }
     c.restore();
     if (S !== 'title' && S !== 'win') fx();
   }
