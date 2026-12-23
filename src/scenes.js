@@ -23,7 +23,7 @@ const Scenes = (() => {
     }
   }
 
-  // alfombra, bastón, cordón: cosas del vagón que la oscuridad tapa como a todo lo demás
+  // alfombra, bastón, freno: cosas del vagón que la oscuridad tapa como a todo lo demás
   function floor(c, cd) {
     if (cd.mood === 'warm' && !Train.ready) { c.fillStyle = '#44241f'; c.fillRect(20, 128, 280, 34); c.fillStyle = '#8a5a2a'; c.fillRect(20, 130, 280, 1); c.fillRect(20, 159, 280, 1); }
   }
@@ -55,10 +55,8 @@ const Scenes = (() => {
       if (cd.noteDown) { Things.draw(c, 'nota_s', 180, 204); }
       halo(124, 80, 26, '230,210,170', .10);
       if (cd.mood === 'elder') halo(109, 196, 30, '170,200,255', .14 + .06 * Math.sin(t * 2.4));
-    } else if (cd.mood === 'dawn') {   // el cordón, al lado de la puerta
-      const s = Math.round(Math.sin(t * 2.1) * 1.5);
-      c.strokeStyle = '#d0d4e0'; c.lineWidth = 1; c.beginPath(); c.moveTo(298.5, 62); c.lineTo(298.5 + s, 92); c.stroke();
-      Things.draw(c, 'cordon_s', 298 + s, 121); halo(298 + s, 116, 16, '255,90,70', .2);
+    } else if (cd.mood === 'dawn') {   // el freno, al lado de la puerta
+      Brake.draw(c, 311, 83); halo(311, 113, 16, '255,90,70', .2);
     }
   }
 
@@ -190,7 +188,7 @@ const Scenes = (() => {
     sombra(c, 0.55);
   }
 
-  function vuelta(c, t) {   // de cerca: Juanca frente al cordón, sin tirar, y el túnel a toda velocidad
+  function vuelta(c, t) {   // de cerca: Juanca frente al freno, sin tirar, y el túnel a toda velocidad
     box(c, 0, 0, 320, 104, '#14121c'); box(c, 12, 8, 296, 68, '#3a3550');
     c.save(); c.beginPath(); c.rect(16, 12, 288, 60); c.clip();
     box(c, 16, 12, 288, 60, '#04040a');
@@ -199,9 +197,7 @@ const Scenes = (() => {
     c.restore();
     for (const x of [110, 208]) box(c, x, 12, 4, 60, '#3a3550');
     box(c, 0, 80, 320, 24, '#201e29'); box(c, 0, 80, 320, 1, '#6b5a1e');
-    const s = Math.round(Math.sin(t * 2.1) * 2);
-    c.strokeStyle = '#d0d4e0'; c.lineWidth = 2; c.beginPath(); c.moveTo(188, 0); c.lineTo(188 + s, 30); c.stroke();
-    Things.draw(c, 'cordon_s', 188 + s, 58);
+    Brake.draw(c, 188, 0, 2);
     dePieNuevo(c, 'juanca', 138, 130, bob(t, 0), 2);   // plano cercano, de la cintura para arriba
     luz(c, 188, 48, 90, '255,110,90', 0.22); sombra(c, 0.7);
   }

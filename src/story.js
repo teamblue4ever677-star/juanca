@@ -195,8 +195,8 @@ const Story = (() => {
     const she = s => voz(1, 'Chica', s);
     const counting = () => f().girl === 'estaciones' && c8.asked === 0;   // van a bajar los dos
     const c8 = { title: 'La chica, otra vez', story: true, time: 0, mood: 'dawn', cord: true, objs: o8, make: () => cord(counting(), sfx),
-      goal: 'El cordón está al lado de la puerta.',
-      intro: ['* No hay conductor. No hay cabina. Solo un cordón al lado de la puerta.', '* La chica está sentada cerca. Todavía no se bajó.'] };
+      goal: 'El freno está al lado de la puerta.',
+      intro: ['* No hay conductor. No hay cabina. Solo un freno al lado de la puerta.', '* La chica está sentada cerca. Todavía no se bajó.'] };
     c8.reset = () => { c8.asked = null; c8.station = 12; };
     c8.interact = o => {
       if (!o || !o.her) return false;
@@ -210,11 +210,11 @@ const Story = (() => {
         }));
       return true;
     };
-    c8.onDoor = () => say(['* El cordón está al alcance de la mano.'], () =>
-      choose('¿Qué hacés?', ['Tirar del cordón.', 'Me quedo un viaje más.', 'Todavía no.'], i => {
+    c8.onDoor = () => say(['* El freno está al alcance de la mano.'], () =>
+      choose('¿Qué hacés?', ['Tirar del freno.', 'Me quedo un viaje más.', 'Todavía no.'], i => {
         if (i === 0) g.openPuzzle(); else if (i === 1) say(['* Te sentás al lado de la puerta. Mañana, seguro.'], () => g.end('vuelta'));
       }));
-    c8.done = ['* Tirás del cordón con todo el cuerpo.'];
+    c8.done = ['* Tirás del freno con todo el cuerpo.'];
     c8.win = p => { c8.station = p.station; };
     c8.after = () => {
       const comes = counting(), n = NUM[c8.station - 11];
@@ -271,7 +271,7 @@ const Story = (() => {
 
   // las estaciones pasan sin nombre: no hay una correcta, hay que animarse
   function cord(counting, sfx) {
-    const p = { title: 'EL CORDÓN', help: 'E: tirar cuando quieras', t: 0, pulled: -1, over: false, station: 11 };
+    const p = { title: 'EL FRENO', help: 'E: tirar cuando quieras', t: 0, pulled: -1, over: false, station: 11 };
     const GAP = 2.4;   // segundos entre estaciones
     p.key = k => { if (Puzzles.isAct(k) && p.pulled < 0) { p.pulled = 0; sfx.brake(); } };
     p.update = dt => {
@@ -284,7 +284,7 @@ const Story = (() => {
     p.draw = c => {
       const day = p.pulled < 0 ? 0 : Math.min(1, p.pulled / 1.5);
       c.fillStyle = '#04040a'; c.fillRect(30, 52, 260, 110);
-      c.save(); c.beginPath(); c.rect(30, 52, 260, 110); c.clip();
+      c.save(); c.beginPath(); c.rect(30, 52, 206, 110); c.clip();   // la ventana; a la derecha va la pared
       // al tirar, el tren frena y entra la luz del día
       if (day) { const sky = c.createLinearGradient(0, 52, 0, 162); sky.addColorStop(0, 'rgba(120,170,230,' + day + ')'); sky.addColorStop(1, 'rgba(255,214,150,' + day + ')'); c.fillStyle = sky; c.fillRect(30, 52, 260, 110); }
       const u = p.pulled < 0 ? p.t : p.t + Math.min(p.pulled, 1.2) * (1 - Math.min(p.pulled, 1.2) / 2.4);
@@ -295,8 +295,9 @@ const Story = (() => {
       c.fillStyle = '#cfcfd8'; c.fillRect(x + 58, 92, 56, 15); Puzzles.UI.txt(c, '? ? ?', x + 86, 103, '#20202c', 10, 'center');
       c.restore();
       const dy = p.pulled < 0 ? Math.sin(p.t * 3) * 1.5 : 16;
-      c.strokeStyle = '#c8ccd8'; c.lineWidth = 2; c.beginPath(); c.moveTo(268, 52); c.lineTo(268 + (p.pulled < 0 ? Math.sin(p.t * 2) * 2 : 0), 162 + dy); c.stroke();
-      c.fillStyle = '#c0392b'; c.fillRect(261, 162 + dy, 14, 12);
+      // pared del vagón, con su borde: ahí va atornillado el freno
+      c.fillStyle = '#2b2638'; c.fillRect(240, 52, 52, 130); c.fillStyle = '#45405a'; c.fillRect(240, 52, 2, 130);
+      Brake.draw(c, 266, 92, 2, dy > 2 ? dy : 0);
       const line = p.pulled >= 0 ? 'Tiraste.' : counting ? 'Ella cuenta en voz baja: ' + (p.station === 11 ? 'once...' : (NUM[p.station - 11] || p.station) + '...') : 'Pasa otra estación.';
       Puzzles.UI.txt(c, line, 140, 187, '#d9d9e3', 10, 'center');
     };
