@@ -516,14 +516,27 @@
   function drawWorld() {
     const cd = cars[car], blink = Math.floor(t * 2) % 2 === 0;
     c.fillStyle = '#17141f'; c.fillRect(0, 18, W, 46);
+    const v = Train.ready ? Train.car(car) : null;
+    if (v) Train.tile(c, v.pared, 0, 18, W, 46);
     Scenes.windows(c, cd, t);
+    if (v) {
+      for (let k = 0; k < 3; k++) { Train.draw(c, 'marco', 32 + k * 100, 23); if (v.rajas && k !== 1) Train.draw(c, 'rajas', 36 + k * 100, 26); }
+      [108, 208].forEach(x => Train.draw(c, 'baranda', x - 20, 20));
+    }
     if (sanity < 35 && Math.sin(t * 2.3) > 0.6) { c.fillStyle = '#e02020'; c.fillRect(148, 36, 3, 3); c.fillRect(162, 36, 3, 3); }
     c.fillStyle = '#231c29'; c.fillRect(0, 64, W, 148);
     c.fillStyle = '#1c1622'; for (let y = 64; y < 212; y += 16) c.fillRect(0, y, W, 1);
     c.fillStyle = '#17141f'; c.fillRect(0, 212, W, 28);
     c.fillStyle = '#2b2a33'; c.fillRect(16, 98, 288, 90); c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1);
+    if (v) {   // piso y paredes con las piezas nuevas
+      Train.tile(c, v.piso, 0, 64, W, 148);
+      c.fillStyle = 'rgba(14,10,22,.3)'; c.fillRect(0, 64, W, 148);
+      if (v.alfombra) Train.tile(c, 'alfombra', 16, 98, 288, 90);
+      else { c.fillStyle = '#6b5a1e'; c.fillRect(16, 98, 288, 1); c.fillRect(16, 187, 288, 1); }
+      Train.tile(c, v.pared, 0, 212, W, 28, 18);
+    }
     Scenes.floor(c, cd);
-    for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
+    if (!v) for (let k = 0; k < 3; k++) { c.fillStyle = '#2b2638'; c.fillRect(33 + k * 100, 219, 50, 18); c.fillStyle = '#04040a'; c.fillRect(36 + k * 100, 222, 44, 12); }
     if (Props.ready) {   // puertas: un hueco oscuro enmarcado con barras metálicas; la de la derecha se llena de una luz verde tenue cuando se abre
       // paredes de las puntas del vagón
       [0, 302].forEach(x => { c.fillStyle = '#2b2638'; c.fillRect(x, 64, 18, 148); c.fillStyle = '#45405a'; c.fillRect(x ? x : 17, 64, 1, 148); });
@@ -633,7 +646,11 @@
     if (sanity < 55) return 'e' + [F.NERVOUS, F.NEUTRAL, F.CONFUSED, F.NERVOUS][Math.floor(t / 2) % 4];
     return 'e' + F.NEUTRAL;
   }
+  // lo que se ve al revisar algo: el dibujo aparece arriba del cuadro de diálogo
+  const VER = [[/muñeco sin ojos/, 'muneco'], [/sombrero/, 'sombrero'], [/boleto viejo/, 'boleto'], [/hay una nota|^\* Una nota/, 'nota'], [/^\* Una lista/, 'lista'], [/^\* Dos entradas/, 'entradas']];
   function drawDialog() {
+    const v = VER.find(([re]) => re.test(dlg.lines[dlg.i].t));
+    if (v && Things.ready) { c.fillStyle = '#000'; c.fillRect(250, 98, 60, 60); c.strokeStyle = '#fff'; c.lineWidth = 1; c.strokeRect(250.5, 98.5, 59, 59); const r = Things.r[v[1]]; Things.draw(c, v[1], 280, 128 + r[3] / 2); }
     c.fillStyle = '#000'; c.fillRect(8, 164, 304, 68); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(9.5, 165.5, 301, 65);
     const hasFace = Art.ready, tx = hasFace ? 76 : 18;
     const line = dlg.lines[dlg.i], L = line.t, wl = wrap(L, hasFace ? 37 : 46); let rem = Math.floor(dlg.shown);
