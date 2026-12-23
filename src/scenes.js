@@ -72,6 +72,38 @@ const Scenes = (() => {
     }
   }
 
+  // Juanca en el asiento del anciano: de frente, con el bastón, y los que suben escuchándolo
+  function consejero(c, t) {
+    const box = (x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w, h); };
+    const art = (k, x, base) => { const z = Seats.size(k); Seats.draw(c, k, Math.round(x - z[0] / 2), Math.round(base - z[1])); };
+    c.save(); c.beginPath(); c.rect(0, 0, 320, 108); c.clip();
+    box(0, 0, 320, 80, '#1d1926'); box(0, 80, 320, 28, '#2b2a33'); box(0, 80, 320, 1, '#6b5a1e');
+    for (let k = 0; k < 3; k++) {   // ventanillas: afuera sigue pasando el túnel
+      const x = 34 + k * 100;
+      box(x - 3, 9, 58, 38, '#3a3550'); box(x, 12, 52, 32, '#04040a');
+      for (let i = 0; i < 4; i++) box(x + 50 - ((t * 90 + i * 27 + k * 11) % 50), 16 + (i % 3) * 9, 2, 1, '#8a84b0');
+    }
+    box(0, 5, 320, 2, '#8b8f9c');   // baranda con manijas
+    for (let x = 14; x < 320; x += 26) { const m = Math.round(Math.sin(t * 2.2 + x * 0.05)); box(x, 7, 1, 5, '#5a5d68'); c.strokeStyle = '#8d92a3'; c.lineWidth = 1; c.strokeRect(x - 1.5 + m, 12.5, 4, 4); }
+    const bob = i => Math.floor(t * 1.4 + i * 1.7) % 2;   // respiran
+    [[52, 'p5', 'p9'], [268, 'p7', 'p11']].forEach(([x, a, b], i) => {   // bancos de los costados
+      art('sBench3', x, 88); art(a, x - 14, 90 + bob(i)); art(b, x + 14, 90 + bob(i + 2));
+    });
+    art('sBench2', 160, 88); art('p0', 160, 91 + bob(4));
+    c.strokeStyle = '#a9794a'; c.lineWidth = 2; c.beginPath(); c.moveTo(177, 93); c.lineTo(174, 68); c.quadraticCurveTo(173, 63, 169, 65); c.stroke();
+    // en primer plano, de espaldas, los que se quedaron a escuchar (van antes de la sombra: no le roban la luz)
+    [[104, 'b0'], [222, 'b1'], [20, 'b1'], [300, 'b0']].forEach(([x, k], i) => art(k, x, 115 + bob(i + 1)));
+    c.fillStyle = 'rgba(8,6,14,.45)'; [104, 222, 20, 300].forEach(x => { c.beginPath(); c.ellipse(x, 108, 14, 16, 0, 0, 7); c.fill(); });
+    // una sola lámpara, sobre él
+    const g = c.createRadialGradient(160, 58, 8, 160, 62, 170);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.35, 'rgba(0,0,0,.18)'); g.addColorStop(1, 'rgba(0,0,0,.72)');
+    c.fillStyle = g; c.fillRect(0, 0, 320, 108);
+    c.fillStyle = 'rgba(255,214,150,.07)'; c.beginPath(); c.moveTo(152, 0); c.lineTo(168, 0); c.lineTo(202, 96); c.lineTo(118, 96); c.fill();
+    box(154, 0, 12, 3, '#ffd27a');
+    for (let i = 0; i < 9; i++) { const u = (t * 0.07 + i * 0.111) % 1; box(132 + (i * 23) % 56 + Math.sin(u * 9 + i) * 2, 10 + u * 70, 1, 1, 'rgba(255,230,180,.45)'); }
+    c.restore();
+  }
+
   // ilustración de cada final (franja de 0 a 104 px de alto)
   function ending(c, key, t) {
     const sky = (a, b) => { const g = c.createLinearGradient(0, 0, 0, 104); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, 320, 104); };
@@ -98,10 +130,10 @@ const Scenes = (() => {
       box(0, 86, 320, 18, '#44241f'); bench(160, 90); sitting(160, 88, '#20141a');
       for (let i = 0; i < 4; i++) { const u = (t * 0.35 + i / 4) % 1; box(196 + Math.sin(u * 8 + i) * 3, 70 - u * 30, 1, 3, 'rgba(255,240,220,' + (0.5 * (1 - u)) + ')'); }
       box(192, 72, 9, 8, '#e8e0d0');
+    } else if (key === 'consejero' && Seats.ready) {
+      consejero(c, t);
     } else if (key === 'consejero') {
-      box(0, 0, 320, 104, '#121018'); box(0, 86, 320, 18, '#2b2a33'); bench(160, 90); sitting(160, 88, '#4a4436');
-      c.strokeStyle = '#a9794a'; c.lineWidth = 2; c.beginPath(); c.moveTo(186, 98); c.lineTo(180, 62); c.quadraticCurveTo(178, 56, 172, 58); c.stroke();
-      box(155, 57, 4, 2, '#cfcfd8'); box(161, 57, 4, 2, '#cfcfd8');
+      box(0, 0, 320, 104, '#121018'); sitting(160, 88, '#4a4436');
     } else {   // avisa: por la ventanilla, alguien se va
       box(0, 0, 320, 104, '#17141f');
       box(90, 12, 140, 70, '#2b2638');
@@ -109,7 +141,7 @@ const Scenes = (() => {
       box(94, 68, 132, 10, '#4a4458'); who(182, 72, false, '#2a2438');
       box(0, 92, 320, 12, '#2b2a33'); bench(62, 96); sitting(62, 94, '#05040a');
     }
-    box(0, 104, 320, 1, '#3a3550');
+    box(0, key === 'consejero' ? 108 : 104, 320, 1, '#3a3550');
   }
 
   return { reset, windows, floor, cane, glow, echo, ending };
