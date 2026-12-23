@@ -96,7 +96,7 @@
     out.push({ title: 'La llave', goal: 'La llave pide cuatro números.', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
       intro: ['* Vagón 4. ...', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
     // 5 en adelante: src/story.js
-    out.push(...Story.cars({ say, choose, lay, F, openPuzzle, end, note, sfx: Sfx, flags: () => flags }));
+    out.push(...Story.cars({ say, choose, lay, F, openPuzzle, end, note, pos: () => ({ x: P.x + 4, y: P.y }), sfx: Sfx, flags: () => flags }));
     out.forEach(o => { o.solved = false; o.notes = o.notes || []; });
     return out;
   }
@@ -207,7 +207,7 @@
   }
   let speaker = null;
   const NAMES = ['Pasajero', 'Pasajera', 'Chica de pelo rosa', 'Anciano', 'Encapuchado', 'Pasajero de anteojos', 'Chica del celular', 'Chico de pelo blanco', 'Pasajera', 'Pasajera', 'Pasajera', 'Pasajero'];
-  const noFlags = () => ({ girl: '', cry: '', own: 0, motive: '', msg: '', sat: false, said: '', heard: [] });
+  const noFlags = () => ({ girl: '', cry: '', own: 0, code: null, motive: '', msg: '', sat: false, said: '', heard: [] });
   function start(from) {
     flags = Object.assign(noFlags(), from && from.flags); advice = ADVICE.filter(a => !flags.heard.includes(a)); cars = buildCars();
     car = from ? from.car : 0; num = from ? from.num : 1; sanity = from ? Math.max(40, from.sanity) : 100; ending = null; setupCar();
@@ -244,8 +244,8 @@
     if (!puzzle) { puzzle = cd.make(); puzzle.win = onWin; puzzle.fail = onFail; }
     S = 'puzzle';
   }
-  function onWin() { const cd = cars[car]; if (cd.win) cd.win(puzzle); cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, cd.after || null, F.SMILE); }
-  function onFail() { hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
+  function onWin() { const cd = cars[car]; if (cd.code) flags.code = cd.code; if (cd.win) cd.win(puzzle); cd.solved = true; sanity = Math.min(100, sanity + 10); Sfx.good(); puzzle = null; S = 'play'; say(cd.done, cd.after || null, F.SMILE); }
+  function onFail() { const cd = cars[car]; cd.fails = (cd.fails || 0) + 1; hurt(8); Sfx.bad(); shake = 0.4; flash = 0.1; }
   function nextCar() {
     car = cars[car].next ? cars[car].next() : car + 1; num++; sanity = Math.min(100, sanity + 5); setupCar();
   }
@@ -559,6 +559,7 @@
       }
     });
     if (cd.code && !cd.phone) { c.fillStyle = 'rgba(159,232,255,' + (blink ? .22 : .1) + ')'; c.beginPath(); c.arc(160, 141, 11, 0, 7); c.fill(); if (Items.ready) Items.draw(c, 0, 152, 133); }
+    if (cd.dropped && Items.ready) Items.draw(c, 0, 152, 133);   // el celular que dejaste para el próximo
     if (cd.demon && Art.ready) seatsDemon = { y: 104, f: () => drawFeet('dw0', 220, 104, true) };
     if (cd.keyCode && !cd.key) { c.fillStyle = 'rgba(110,255,110,' + (blink ? .22 : .1) + ')'; c.beginPath(); c.arc(200, 141, 11, 0, 7); c.fill(); if (Items.ready) Items.draw(c, 1, 192, 133); }
     // el que está más abajo en la pantalla se dibuja delante
