@@ -25,7 +25,7 @@
   1. Jugarlo una persona de punta a punta y anotar qué aburre, qué no se entiende y qué está muy fácil o muy difícil (el jugador automático no puede juzgar eso).
   2. Ajustar tiempos y textos con esas notas (vagones 1-4 en `src/game.js` → `buildCars`; del 5 en adelante en `src/story.js`).
   3. Publicar en GitHub Pages (Settings → Pages → rama `main`, carpeta `/root`).
-- **Quedó a medias:** rehacer los dibujos de los finales. Hecho: `consejero` (modelo: función `consejero()` en `src/scenes.js`). Faltan `asiento`, `avisa`, `vuelta`, `dos` y `solo`, hoy siluetas planas.
+- **Dibujos de finales:** los 6 usan los sprites del juego (`src/scenes.js`). `consejero` aprobado; `asiento`, `avisa`, `vuelta`, `dos` y `solo` pendientes de revisión.
 - **Dónde está cada cosa:** historia, decisiones y finales en `src/story.js` · ambiente de cada vagón y dibujos de finales en `src/scenes.js` · motor, libreta, guardado y vagones 1-4 en `src/game.js` · piezas de puzzles en `src/puzzles.js` · sonido en `src/audio.js` · arte en los atlas (`assets.js`, `seats.js`, `cry.js`, `faces.js`, `items.js`, `props.js`, no editar a mano).
 - **Cómo agregar un vagón:** en `src/story.js`, un objeto más en `cars()` con `title`, `goal`, `objs`, `intro` y, si hace falta, `interact(o)`, `reset()`, `mood` (ambiente en `scenes.js`) y `next()` para elegir a cuál se pasa.
 - **Notas importantes:** el amigo de @teamblue4ever677-star también trabaja en este repo. Las pistas se generan al azar en cada partida. La partida y los finales descubiertos se guardan en `localStorage` (clave `juanca`).
@@ -119,7 +119,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 
 ## 💡 Ideas pendientes (no están en el plan, para quien quiera sumar)
 
-- [ ] Controles táctiles para celular
+- [ ] Controles táctiles para celular (sacados: por ahora nadie juega en el teléfono)
 - [ ] Música/ambiente más elaborado
 - [ ] Arte de los vagones con el mismo estilo del protagonista y los demonios (**pasajeros y asientos: hecho**; faltan piso, paredes, ventanas y puertas)
 - [ ] Usar los asientos de la hoja que quedaron sin usar (banco de 3, banco de 2, banco con portaequipajes, asientos de perfil) y que los pasajeros reaccionen (giran la cabeza, respiran, desaparecen con la cordura baja)
@@ -131,6 +131,10 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
+| 2026-12-23 | Claude (@teamblue4ever677-star) | **Piso, paredes, ventanillas y barandas nuevas**, con variantes por vagón (las puertas no cambian). **Pasajero de pie** nuevo en `avisa` | `src/train.js`, `tools/build_train.py` (nuevos), `src/game.js`, `src/standing.js`, `index.html`, `PLAN.md` |
+| 2026-12-23 | Claude (@teamblue4ever677-star) | **Arte de objetos**: muñeco, sombrero, boleto, lista y entradas se ven al inspeccionar; nota, cordón, taza y bastón reemplazan los dibujos simples | `src/things.js`, `tools/build_things.py` (nuevos), `src/game.js`, `src/scenes.js`, `index.html`, `PLAN.md` |
+| 2026-12-23 | Claude (@teamblue4ever677-star) | **Juanca y la chica de pie** con arte nuevo de ChatGPT, usados en `dos`, `solo` (de espaldas) y `vuelta` | `src/standing.js`, `tools/build_standing.py` (nuevos), `src/scenes.js`, `index.html`, `PLAN.md` |
+| 2026-12-23 | Claude (@teamblue4ever677-star) | **Finales `asiento`, `avisa`, `vuelta`, `dos` y `solo` redibujados** con los sprites, luz tenue y movimiento. Figuras de pie armadas a partir de los sentados (`dePie`). Capturados en Chromium headless, sin errores de JS. Falta revisión | `src/scenes.js`, `PLAN.md` |
 | 2026-12-23 | Claude (@teamblue4ever677-star) | **Final "El consejero" redibujado** con los sprites del juego (aprobado). Sirve de modelo para los otros cinco | `src/scenes.js`, `PLAN.md` |
 | 2026-12-23 | Claude (@teamblue4ever677-star) | **Vagón 7:** se sacó el panel de colores (no tenía que ver con la historia). Ahora, después de aconsejar, hay que **dejar las pistas** para el próximo como las encontraste: celular en el piso, nota en su asiento y los 3 números del vagón 1 (se guardan en la partida). El asiento del anciano recuerda dos números; el primero aparece tras 2 errores | `src/story.js`, `src/game.js`, `src/scenes.js`, `src/puzzles.js`, `PLAN.md` |
 | 2026-12-22 | Claude (@teamblue4ever677-star) | **Pulido general.** **Decisiones que pesan:** lo que se contesta en los vagones 2, 3, 5 y 6 cambia diálogos, respuestas y el epílogo de cada final. **Ayudas:** libreta de pistas (L, detiene el tiempo), partida guardada por vagón, contador de finales, las opciones no se eligen solas por apretar E de más, confirmar antes de borrar la partida. **Ambiente:** cada vagón nuevo se ve distinto, finales ilustrados, sonidos de pasos, puerta, freno y estaciones, M silencia. **Arreglos:** quién habla en cada línea, el vagón 6 ahora usa tu celular, textos legibles con poca cordura | `src/scenes.js` (nuevo), `src/story.js`, `src/game.js`, `src/audio.js`, `index.html`, `README.md`, `PLAN.md` |
