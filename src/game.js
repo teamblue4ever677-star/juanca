@@ -88,9 +88,9 @@
     const tones = ['rojo', 'azul', 'verde', 'amarillo', 'violeta'], digits = shuf([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 5);
     const said = [0, 0, 0, 0].map(() => R(5)), keyCode = said.map(i => digits[i]);
     const o4 = lay(-1, {}, 0);
-    [0, 5, 2, 7].forEach((slot, n) => Object.assign(o4[slot], { kind: 'ghost', pax: [5, 9, 11, 0][n], side: n % 2,
+    [0, 5, 2, 3].forEach((slot, n) => Object.assign(o4[slot], { kind: 'ghost', pax: [5, 9, 11, 0][n], side: n % 2,
       text: [['* "Ayer soñé todo de color ' + tones[said[0]] + '."', '* "Mi color es el ' + tones[said[1]] + '. No me preguntes por qué."', '* "...Lo último que vi fue algo ' + tones[said[2]] + '."', '* "Si tengo que elegir uno... ' + tones[said[3]] + '."'][n]] }));
-    [0, 5, 2, 7].forEach((slot, n) => { o4[slot].note = (slot < 4 ? 'Arriba' : 'Abajo') + ', banco ' + (slot % 4 + 1) + ': ' + tones[said[n]] + '.'; });
+    [0, 5, 2, 3].forEach((slot, n) => { o4[slot].note = (slot < 4 ? 'Arriba' : 'Abajo') + ', banco ' + (slot % 4 + 1) + ': ' + tones[said[n]] + '.'; });
     o4[4].note = 'Colores: ' + tones.map((c, i) => c + ' ' + digits[i]).join(' · ') + '. Leer de izquierda a derecha, sin importar el lado.';
     o4[4].text = ['* Entre los cojines hay una hoja de instrucciones.', '* "Cada color es un número: ' + tones.map((c, i) => c + ' ' + digits[i]).join(', ') + '."', '* "Preguntá a los pasajeros y leelos de izquierda a derecha, sin importar de qué lado estén."'];
     out.push({ title: 'La llave', goal: 'La llave pide cuatro números.', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
@@ -120,9 +120,13 @@
     if (cd.talk === 4) lines.push('* Aprieta el bastón. No parpadea.');
     say(lines);
   }
-  // escena sin texto: se queda así hasta que el jugador apriete E (trabada un instante, por el E de más)
+  // susto sin salir del diálogo: la última línea queda en pantalla y el demonio se ve 1,5 s
   let pause = null;
-  function waitKey(done) { pause = { lock: 0.6, done }; S = 'pause'; }
+  function glimpse(text, done) {
+    say([text]); dlg.shown = dlg.lines[0].t.length;
+    cars[car].demon = true; Sfx.scare(); shake = 0.3;
+    pause = { lock: 1.5, done }; S = 'pause';
+  }
   function talkGirl() {
     const cd = cars[car], she = x => '* Chica: "' + x + '"';
     if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
@@ -134,13 +138,9 @@
       she('...'),
       she('Perdón. No es nada. Es que nunca cambia nada.')], () => choose('¿Qué le decís?', ['¿Cuántas estaciones llegaste a contar?', 'Ya va a mejorar.', 'Quedarte callado.'], i => {
       flags.girl = ['estaciones', 'mejora', 'callado'][i];
-      say([she(['...Once. Siempre me duermo en la once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i])], () => {
-      cd.demon = true; Sfx.scare(); shake = 0.3;
-      waitKey(() => say(['* "¿¡Viste eso!?"', she('...'), she('No.')], () => {
-        cd.demon = false;
-        say(['* ...', '* Creo que no dormí bien hoy.', '* La puerta del fondo se abre sola.'], () => { cd.solved = true; Sfx.good(); });
-      }));
-      });
+      const reply = she(['...Once. Siempre me duermo en la once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i]);
+      say([reply], () => glimpse(reply, () => say(['* "¿¡Viste eso!?"', she('...'), she('No.'), '* ...', '* Creo que no dormí bien hoy.', '* La puerta del fondo se abre sola.'],
+        () => { cd.solved = true; Sfx.good(); })));
     }));
   }
   // cortar el cable que indica el manual: vale la primera regla que se cumpla
@@ -400,7 +400,7 @@
     if (S === 'play') updatePlay(dt);
     else if (S === 'puzzle') updatePuzzle(dt);
     else if (S === 'choice') menu.lock -= dt;
-    else if (S === 'pause') pause.lock -= dt;
+    else if (S === 'pause') { pause.lock -= dt; if (pause.lock <= 0) cars[car].demon = false; }
     else if (S === 'win') tt -= dt;
     else if (S === 'dialog') {
       const L = dlg.lines[dlg.i].t, b = Math.floor(dlg.shown);
@@ -465,6 +465,8 @@
     const loop = Math.floor(t * 3 + o.x / 17) % 4;
     return (back ? 8 : 0) + (o.look > 0 ? 4 + Math.floor(o.look) : loop);
   }
+  // espalda (b0..b6) que corresponde a cada pasajero; 0, 2 y 11 no tienen: van en los bancos de arriba
+  const BACK = { 1: 0, 3: 1, 4: 6, 5: 2, 6: 3, 7: 4, 8: 5, 9: 0, 10: 5 };
   function drawSeat(o) {
     const cx = o.x + o.w / 2, gh = o.kind === 'ghost' && o.pax >= 0, dx = o.side ? 14 : -14;
     if (o.wall === 'top') {            // contra la pared de arriba: se ve de frente
@@ -477,7 +479,7 @@
     // contra la pared de abajo: mira al pasillo, así que se ve el respaldo y la espalda del pasajero
     const x = Math.round(cx) - 31, y = 194;
     if (o.cry && Cry.ready) Cry.draw(c, cryFrame(o, true), cx + dx, y + 8);
-    else if (gh) { const k = 'b' + (o.pax % 7), p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
+    else if (gh) { const k = 'b' + BACK[o.pax], p = Seats.size(k); Seats.draw(c, k, cx + dx - p[0] / 2, y + 8 - p[1]); }
     Seats.draw(c, 'sBack', x, y);
   }
   // baranda horizontal con manijas que se mecen y caños verticales entre los bancos
@@ -664,7 +666,7 @@
     UI.txt(c, who, 20, 161, '#e8d44a', 10);
     if (hasFace) { const fy = 172 + (dlg.shown < L.length && Math.floor(t * 8) % 2 ? 1 : 0); if (npc && Faces.ready) Faces.draw(c, npc.i, 17, fy); else Art.draw(c, faceKey(), 17, fy); c.strokeStyle = '#6b6b7d'; c.lineWidth = 1; c.strokeRect(16.5, 171.5, 53, 53); }
     wl.forEach((ln, i) => { const part = ln.slice(0, Math.max(0, rem)); rem -= ln.length + 1; UI.txt(c, part, tx, 184 + i * 14, '#fff', 10); });
-    if (dlg.shown >= L.length && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
+    if (dlg.shown >= L.length && !(S === 'pause' && pause.lock > 0) && Math.floor(t * 3) % 2 === 0) UI.txt(c, '▼', 298, 224, '#fff', 9);
   }
   function drawTitle() {
     c.fillStyle = '#07070c'; c.fillRect(0, 0, W, H);
@@ -724,7 +726,7 @@
     else if (S === 'over') drawOver();
     else if (S === 'win') drawWin();
     else if (S === 'trans') drawTrans();
-    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); drawHUD(); if (S === 'dialog') drawDialog(); if (S === 'choice') drawChoice(); if (S === 'notes') drawNotes(); if (S === 'pause' && pause.lock <= 0 && Math.floor(t * 2) % 2 === 0) UI.txt(c, '[E]', 160, 222, '#e8d44a', 10, 'center'); }
+    else { drawWorld(); if (S === 'puzzle') drawPuzzle(); if (S === 'pause' && cars[car].demon && Art.ready) drawFeet('dw0', 220, 104, true); drawHUD(); if (S === 'dialog' || S === 'pause') drawDialog(); if (S === 'choice') drawChoice(); if (S === 'notes') drawNotes(); }
     c.restore();
     if (S !== 'title' && S !== 'win') fx();
   }
