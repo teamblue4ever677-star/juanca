@@ -120,8 +120,9 @@ const Story = (() => {
     c6.reset = () => {}; out.push(c6);
 
     // ---------- 7: El repetido ----------
-    const o7 = lay(5, {}, 0);
-    o7[5].text = ['* Un panel frente al asiento del anciano. Repite siempre la misma secuencia.'];
+    // el primer vagón otra vez: aconsejar a los tres y dejar las pistas como las encontraste
+    const o7 = lay(-1, {}, 0);
+    const NOTE_SEAT = 6, ELDER_SEAT = 1;   // los mismos asientos que en el vagón 1
     const ASKS = [
       { slot: 0, pax: 0, name: 'Pasajero', q: '¿Falta mucho para la mía?', old: '"Todos bajan en alguna estación."',
         own: () => f().cry === 'juntos' ? 'No sé. Si querés, nos fijamos juntos.' : 'No sé. Pero podés mirar por la ventana.' },
@@ -131,26 +132,59 @@ const Story = (() => {
         own: () => ({ vuelvo: 'Fijate bien. A mí me estaban esperando.', todobien: 'Contestá en serio, aunque sea una vez.' }[f().msg] || 'Escribí vos primero. Yo no me animé.') }
     ];
     ASKS.forEach(a => Object.assign(o7[a.slot], { kind: 'ghost', pax: a.pax, side: 0, ask: a }));
-    const c7 = { title: 'El repetido', time: 150, mood: 'echo', objs: o7, make: () => Puzzles.Simon(5),
-      goal: 'Te piden consejo. Después, la puerta.',
+    const spare = [1 + R(9), 1 + R(9), 1 + R(9)];   // por si la partida guardada no tiene el código
+    const secret = () => f().code || spare;
+    const GOAL = 'Te piden consejo. Después, la puerta.';
+    const c7 = { title: 'El repetido', time: 150, mood: 'echo', objs: o7, goal: GOAL,
       intro: ['* Es el primer vagón. El mismo.', '* El asiento del anciano está vacío. Quedó su bastón.', '* Los pasajeros te miran a vos. Esperan un consejo.'],
-      done: ['* La puerta se abre, como la primera vez.', '* Solo que ahora sabés que ya pasaste por acá.'] };
-    c7.reset = () => { c7.answered = []; };
+      done: ['* La puerta se abre, como la primera vez.', '* Alguien se va a despertar acá. Ya tiene por dónde empezar.'] };
+    c7.reset = () => { c7.answered = []; c7.noteDown = false; c7.dropped = false; c7.fails = 0; c7.goal = GOAL; c7.notes = []; };
+    // el control remoto: hay que ponerle los tres números del principio
+    c7.make = () => {
+      const p = Puzzles.Lock(secret()); p.title = 'CONTROL REMOTO';
+      p.update = () => {
+        const k = secret();
+        p.hint = !f().code || c7.fails >= 4 ? 'Eran ' + k.join(', ') + '.' : c7.fails >= 2 ? 'El primero era el ' + k[0] + '.' : 'Los números del principio.';
+      };
+      p.update(); return p;
+    };
+    const leave = () => {
+      c7.goal = 'Dejá el vagón como lo encontraste: la nota, el celular y sus números.';
+      note('El celular estaba tirado en el pasillo. La nota, en un asiento.');
+    };
     c7.interact = o => {
-      if (!o) return false;
-      if (o.ask) {
+      if (o && o.ask) {
         const a = o.ask;
         if (c7.answered.includes(a.slot)) { say(['* Se quedó pensando en lo que le dijiste.']); return true; }
         const n = ASKS.indexOf(a), heard = f().heard[n], old = heard ? '"' + heard + '"' : a.old;
         say([voz(a.pax, a.name, a.q)], () => either('¿Qué le decís?', [old, a.own()], i => {
           c7.answered.push(a.slot);
           if (i === 1) f().own++; else f().said = old;
-          say(i === 1 ? ['* Lo piensa. Mira hacia la puerta.'] : ['* Asiente despacio y se acomoda en el asiento.', '* La frase te salió sola. No era tuya.']);
+          const lines = i === 1 ? ['* Lo piensa. Mira hacia la puerta.'] : ['* Asiente despacio y se acomoda en el asiento.', '* La frase te salió sola. No era tuya.'];
+          if (c7.answered.length < 3) return say(lines);
+          say([...lines, '* Ya no preguntan. Te miran.', '* Tenés el celular en el bolsillo. Y una hoja en blanco.', '* Alguien va a despertarse acá. Dejáselo como lo encontraste.'], leave);
         }));
         return true;
       }
-      if (o.kind === 'terminal' && c7.answered.length < 3) { say(['* El panel no prende. Todavía te están esperando.']); return true; }
-      return false;
+      if (c7.answered.length < 3 || c7.solved) return false;
+      if (!o) {
+        const at = g.pos(), there = Math.hypot(at.x - 160, at.y - 140) < 30;
+        if (!c7.dropped) {
+          if (!there) { say(['* El celular no estaba acá.']); return true; }
+          c7.dropped = true; sfx.good(); say(['* Dejás el celular en el piso. Con la pantalla para arriba.']); return true;
+        }
+        if (!c7.noteDown) { say(['* Falta la nota. Sin ella, el próximo no sabe por dónde empezar.']); return true; }
+        g.openPuzzle(); return true;
+      }
+      const k = o7.indexOf(o);
+      if (k === ELDER_SEAT) {
+        const [, b, c] = secret();
+        note('El anciano: "Los que le faltan son ' + b + ' y ' + c + '."');
+        say(['* El asiento todavía tiene su forma.', '* Cerrás los ojos y lo oís: "Los que le faltan son ' + b + ' y ' + c + '."']); return true;
+      }
+      if (c7.noteDown) return false;
+      if (k !== NOTE_SEAT) { say(['* No. La nota no estaba en este asiento.']); return true; }
+      c7.noteDown = true; sfx.good(); say(['* Escribís tu primer número de memoria.', '* Doblás la hoja y la dejás donde la encontraste.']); return true;
     };
     c7.next = () => f().own >= 2 ? 7 : 8;
     c7.reset(); out.push(c7);
