@@ -149,3 +149,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Primera versión jugable: motor, cordura, demonios, 7 vagones con puzzles, sprites y sonido. Chequeo de sintaxis y prueba de humo OK. Plan actualizado | `index.html`, `README.md`, `src/*.js`, `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Agregó reglas de colaboración, bloque de traspaso y registro al plan | `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Creó `PLAN.md` con concepto, decisiones técnicas y lista de pasos | `PLAN.md` |
+
+## Pendiente: el dibujo del final «Bajan dos»
+
+El epílogo dice que Nico te espera en el andén con dos cafés y que alguien te saluda por la ventanilla, pero en el dibujo no está Nico y las ventanillas están vacías. Por ahora se deja así.
