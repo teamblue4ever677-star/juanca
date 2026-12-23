@@ -72,7 +72,7 @@ const Puzzles = (() => {
         UI.txt(c, p.d[i], x, y + 10, '#d9d9e3', 28, 'center');
         if (i === p.sel) { UI.txt(c, '▲', x, y - 28, '#e8d44a', 10, 'center'); UI.txt(c, '▼', x, y + 38, '#e8d44a', 10, 'center'); }
       }
-      UI.txt(c, 'Las pistas están en los asientos del vagón', 160, 180, '#8a8a9a', 9, 'center');
+      UI.txt(c, p.hint || 'Las pistas están en los asientos del vagón', 160, 180, '#8a8a9a', 9, 'center');
     };
     return p;
   }
