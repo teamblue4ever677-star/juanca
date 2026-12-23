@@ -63,6 +63,8 @@ const Story = (() => {
     o5[0].item = { text: ['* Tus llaves. Tienen un llavero con forma de pez.', '* Te lo regaló alguien. Tarda en venirte la cara.'], note: 'Tus llaves, con el llavero de pez.' };
     o5[4].item = { text: ['* Una lista con tu letra: "yerba, pagar la luz, llamar a mamá".', '* Cosas chiquitas. Te estaban esperando.'], note: 'Una lista: yerba, la luz, llamar a mamá.' };
     o5[7].item = { text: ['* Dos entradas para un recital. La fecha todavía no pasó.', '* En una alguien escribió "Nico" con marcador.'], note: 'Dos entradas para un recital. Una dice "Nico".' };
+    o5[2].text = ['* En el respaldo alguien escribió "JUANCA". Como si el asiento ya fuera tuyo.'];
+    o5[5].text = ['* El asiento está tibio, como si te lo estuvieran guardando.'];
     const c5 = { title: 'El cómodo', story: true, time: 0, mood: 'warm', objs: o5,
       goal: 'Acordarte de por qué te querías bajar.',
       intro: ['* Este vagón está calentito. Huele a café. Nadie llora.', '* En un asiento alguien escribió tu nombre.', '* Vos te querías bajar. ¿Para qué era? Tiene que haber algo tuyo por acá.'] };
@@ -225,14 +227,14 @@ const Story = (() => {
 
     // ---------- 9: El asiento vacío ----------
     const o9 = lay(-1, {}, 0);
-    Object.assign(o9[5], { kind: 'ghost', pax: 7, side: 0, newbie: true });
+    Object.assign(o9[2], { kind: 'ghost', pax: 0, side: 0, newbie: true });
     const c9 = { title: 'El asiento vacío', story: true, time: 0, mood: 'elder', objs: o9,
       goal: 'Sube alguien nuevo. Parece perdido.',
-      intro: ['* Queda un solo asiento libre: el del anciano. Tiene la forma de tu espalda.', '* Sube alguien nuevo. Tiene cara de recién despertado.', '* Te suena esa cara.'] };
+      intro: ['* El vagón está vacío. Te espera el asiento del anciano. Tiene la forma de tu espalda.', '* Sube alguien nuevo. Tiene cara de recién despertado.', '* Te suena esa cara.'] };
     c9.reset = () => {};
     c9.interact = o => {
       if (!o || !o.newbie) return false;
-      const him = s => voz(7, 'El nuevo', s), heard = f().heard[0];
+      const him = s => voz(0, 'El nuevo', s), heard = f().heard[0];
       const old = heard ? '"' + heard + '"' : '"El que mira por la ventana cree que elige."';
       say([him('Disculpá... ¿este tren frena en algún lado?')], () =>
         either('¿Qué le decís?', [old, f().sat ? 'No te sientes. Yo probé.' : 'Bajate apenas puedas. No te acomodes.'], i => {
