@@ -52,6 +52,7 @@ const Scenes = (() => {
       });
       if (!cd.solved) halo(P.x + 4, P.y - 6, 15, '120,210,255', .12 + .12 * Math.max(0, Math.sin(t * 9) * Math.sin(t * 1.7)));
     } else if (cd.mood === 'echo' || cd.mood === 'elder') {
+      if (cd.noteDown) { c.fillStyle = '#d8d0b8'; c.fillRect(175, 196, 10, 7); c.fillStyle = '#6b6050'; c.fillRect(177, 198, 6, 1); c.fillRect(177, 200, 4, 1); }
       halo(124, 80, 26, '230,210,170', .10);
       if (cd.mood === 'elder') halo(109, 196, 30, '170,200,255', .14 + .06 * Math.sin(t * 2.4));
     } else if (cd.mood === 'dawn') {   // el cordón, al lado de la puerta
