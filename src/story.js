@@ -14,16 +14,15 @@ const Story = (() => {
     avisa:     { n: 3, title: 'EL QUE AVISA',        text: 'Seguís arriba. Pero hoy alguien bajó por algo que le dijiste.' },
     dos:       { n: 4, title: 'BAJAN DOS',           text: 'Es de día. Ninguno sabe qué estación es. Ella deja de contar.' },
     solo:      { n: 5, title: 'LA PUERTA SE CIERRA', text: 'Bajaste. No llegaste a saber qué decidió ella.' },
-    vuelta:    { n: 6, title: 'UNA VUELTA MÁS',      text: 'Mañana te bajás. Seguro. El tren sigue igual de rápido.' }
+    vuelta:    { n: 6, title: 'UNA VUELTA MÁS',      text: 'Una vuelta más y te bajás. Es lo que dijiste al subir.' }
   };
 
   // lo que pasa después, según lo que se fue eligiendo (como mucho tres líneas)
   function epilogue(k, f) {
     const L = [];
     if (k === 'dos' || k === 'solo') {
-      L.push({ mama: 'Lo primero que hacés es llamar a tu vieja.', recital: 'Las entradas siguen en tu bolsillo. Hay tiempo.', saber: 'No sabés para qué bajaste. Caminás igual.' }[f.motive]);
-      L.push({ vuelvo: 'Nico te espera en el andén, con dos cafés.', todobien: 'Nico insiste: "¿En serio todo bien?". Contestás.', nada: 'Nico no volvió a escribir. Le escribís vos.' }[f.msg]);
-      if (f.cry === 'juntos') L.push('Alguien te saluda por la ventanilla, sin llorar.');
+      L.push({ mama: 'Llamás a tu vieja. Suena cuatro veces.', recital: 'Es miércoles. Falta para el sábado.', saber: 'No sabés qué vas a hacer. Empezás a caminar.' }[f.motive]);
+      L.push({ vuelvo: 'Nico: "Voy para allá". Todavía no llegó.', todobien: 'Nico vio tu "todo bien". Esta vez lo llamás.', nada: 'El mensaje de Nico sigue ahí. Lo abrís.' }[f.msg]);
     } else if (k === 'avisa') {
       L.push(f.msg === 'vuelvo' ? 'Nico contesta: "Te espero". Todavía te espera.' : 'El celular vibra. Todavía podés contestar.');
     } else if (k === 'consejero') {
@@ -60,9 +59,9 @@ const Story = (() => {
       { slot: 6, pax: 9, side: 0, name: 'Pasajera', first: 'Yo me iba a bajar. Me senté cinco minutos.' }
     ];
     HOSTS.forEach(h => Object.assign(o5[h.slot], { kind: 'ghost', pax: h.pax, side: h.side, host: h }));
-    o5[0].item = { text: ['* Tus llaves. Tienen un llavero con forma de pez.', '* Te lo regaló alguien. Tarda en venirte la cara.'], note: 'Tus llaves, con el llavero de pez.' };
-    o5[4].item = { text: ['* Una lista con tu letra: "yerba, pagar la luz, llamar a mamá".', '* Cosas chiquitas. Te estaban esperando.'], note: 'Una lista: yerba, la luz, llamar a mamá.' };
-    o5[7].item = { text: ['* Dos entradas para un recital. La fecha todavía no pasó.', '* En una alguien escribió "Nico" con marcador.'], note: 'Dos entradas para un recital. Una dice "Nico".' };
+    o5[0].item = { text: ['* Tus llaves. Tienen un llavero con forma de pez.', '* Te lo dio tu vieja cuando te mudaste. Tardás en acordarte de su cara.'], note: 'Tus llaves, con el llavero de pez.' };
+    o5[4].item = { text: ['* Una lista con tu letra: "yerba, pagar la luz, llamar a mamá".', '* "Llamar a mamá" está subrayado dos veces.'], note: 'Una lista: yerba, la luz, llamar a mamá.' };
+    o5[7].item = { text: ['* Dos entradas para un recital, este sábado.', '* En una alguien escribió "Nico" con marcador.'], note: 'Dos entradas para un recital. Una dice "Nico".' };
     o5[2].text = ['* En el respaldo alguien escribió "JUANCA". Como si el asiento ya fuera tuyo.'];
     o5[5].text = ['* El asiento está tibio, como si te lo estuvieran guardando.'];
     const c5 = { title: 'El cómodo', story: true, time: 0, mood: 'warm', objs: o5,
@@ -71,8 +70,8 @@ const Story = (() => {
     c5.reset = () => { c5.got = []; c5.sat = 0; c5.notes = []; };
     const ready = () => {
       const h = HOSTS[0];
-      say(['* Llaves, una lista, dos entradas. Te parás antes de darte cuenta.', voz(h.pax, h.name, '¿Y para qué te vas a bajar?')], () =>
-        choose('¿Qué contestás?', ['Tengo que llamar a mi vieja.', 'Quiero ver qué pasa en ese recital.', 'No sé. Pero quiero averiguarlo.'], i => {
+      say(['* Llaves, una lista, dos entradas. Te parás antes de darte cuenta.', '* Ahora te acordás. Subiste para no tener que contestarle a nadie.', '* "Una vuelta y me bajo", dijiste.', voz(h.pax, h.name, '¿Y para qué te vas a bajar?')], () =>
+        choose('¿Qué le contestás?', ['Voy a llamar a mi vieja.', 'Voy a ir a ese recital.', 'No sé. Algo. Lo que sea.'], i => {
           f().motive = ['mama', 'recital', 'saber'][i];
           say([voz(h.pax, h.name, ['Ah... Mandale saludos de acá.', 'Qué lindo. Yo también tenía una fecha.', 'Eso no lo escuchaba hace mucho.'][i]),
             '* La puerta se abre. Nadie te acompaña hasta ahí.'], () => { c5.solved = true; });
@@ -107,9 +106,9 @@ const Story = (() => {
     Object.assign(o6[1], { kind: 'ghost', pax: 6, side: 1, phoneNpc: true });
     o6[6].text = ['* Un cargador enchufado a nada. La lucecita está prendida.'];
     const c6 = { title: 'Los mensajes', time: 110, mood: 'msgs', phone: true, objs: o6, make: messages,
-      goal: 'Tu celular no para de vibrar (E sin nada cerca).',
-      intro: ['* El celular del primer vagón vibra en tu bolsillo.', '* Por primera vez mirás la funda. Es la tuya.', '* (Miralo con E cuando no tengas nada cerca.)'],
-      done: ['* En orden se entiende: dijiste que ibas. Y no fuiste.', '* Nico no está enojado. Pregunta cómo estás.', '* La puerta se abre.'] };
+      goal: 'Algo vibra en tu otro bolsillo (E sin nada cerca).',
+      intro: ['* Algo vibra en tu otro bolsillo. No es el control.', '* Es tu celular. Te habías olvidado de que lo tenías.', '* (Miralo con E cuando no tengas nada cerca.)'],
+      done: ['* En orden se entiende: dijiste que ibas. Después dejaste de contestar.', '* La puerta se abre.'] };
     c6.after = () => choose('¿Le contestás?', ['"Perdón. No estoy bien. Estoy volviendo."', '"Todo bien, después te cuento."', 'Guardar el celular.'], i => {
       f().msg = ['vuelvo', 'todobien', 'nada'][i];
       say([['* Enviado. Te tiembla un poco la mano.', '* La chica levanta la vista de su celular, por primera vez.'],
@@ -126,11 +125,11 @@ const Story = (() => {
     const o7 = lay(-1, {}, 0);
     const NOTE_SEAT = 6, ELDER_SEAT = 1;   // los mismos asientos que en el vagón 1
     const ASKS = [
-      { slot: 0, pax: 0, name: 'Pasajero', q: '¿Falta mucho para la mía?', old: '"Todos bajan en alguna estación."',
-        own: () => f().cry === 'juntos' ? 'No sé. Si querés, nos fijamos juntos.' : 'No sé. Pero podés mirar por la ventana.' },
-      { slot: 2, pax: 9, name: 'Pasajera', q: 'Todos los días son iguales. ¿Qué hago?', old: '"La sopa enseña paciencia."',
-        own: () => f().girl === 'estaciones' ? 'Contá las estaciones. Aunque sea hasta once.' : 'Acordate de una cosa chiquita. Una sola.' },
-      { slot: 3, pax: 11, name: 'Pasajero', q: 'Nadie me escribe. ¿Para qué voy a bajar?', old: '"Una puerta cerrada es solo una pared."',
+      { slot: 0, pax: 0, name: 'Pasajero', q: '¿Falta mucho para la mía?', old: '"No pienses en eso. Dormí, yo te aviso."',
+        own: () => f().cry === 'juntos' ? 'No sé. Si querés, nos fijamos juntos.' : 'No sé. Yo me pasé varias.' },
+      { slot: 2, pax: 9, name: 'Pasajera', q: 'Todos los días son iguales. ¿Qué hago?', old: '"Así no duelen. Dejalos ser iguales."',
+        own: () => f().girl === 'estaciones' ? 'Contá las estaciones. Aunque sea hasta once.' : 'No sé. Probá acordarte de una cosa chiquita.' },
+      { slot: 3, pax: 11, name: 'Pasajero', q: 'Nadie me escribe. ¿Para qué voy a bajar?', old: '"Acá, por lo menos, no esperás nada."',
         own: () => ({ vuelvo: 'Fijate bien. A mí me estaban esperando.', todobien: 'Contestá en serio, aunque sea una vez.' }[f().msg] || 'Escribí vos primero. Yo no me animé.') }
     ];
     ASKS.forEach(a => Object.assign(o7[a.slot], { kind: 'ghost', pax: a.pax, side: 0, ask: a }));
@@ -151,8 +150,8 @@ const Story = (() => {
       p.update(); return p;
     };
     const leave = () => {
-      c7.goal = 'Dejá el vagón como lo encontraste: la nota, el celular y sus números.';
-      note('El celular estaba tirado en el pasillo. La nota, en un asiento.');
+      c7.goal = 'Dejá el vagón como lo encontraste: la nota, el control y sus números.';
+      note('El control estaba tirado en el pasillo. La nota, en un asiento.');
     };
     c7.interact = o => {
       if (o && o.ask) {
@@ -164,7 +163,7 @@ const Story = (() => {
           if (i === 1) f().own++; else f().said = old;
           const lines = i === 1 ? ['* Lo piensa. Mira hacia la puerta.'] : ['* Asiente despacio y se acomoda en el asiento.', '* La frase te salió sola. No era tuya.'];
           if (c7.answered.length < 3) return say(lines);
-          say([...lines, '* Ya no preguntan. Te miran.', '* Tenés el celular en el bolsillo. Y una hoja en blanco.', '* Alguien va a despertarse acá. Dejáselo como lo encontraste.'], leave);
+          say([...lines, '* Ya no preguntan. Te miran.', '* Todavía tenés el control. Y una hoja en blanco.', '* Alguien va a despertarse acá. Dejáselo como lo encontraste.'], leave);
         }));
         return true;
       }
@@ -172,8 +171,8 @@ const Story = (() => {
       if (!o) {
         const at = g.pos(), there = Math.hypot(at.x - 160, at.y - 140) < 30;
         if (!c7.dropped) {
-          if (!there) { say(['* El celular no estaba acá.']); return true; }
-          c7.dropped = true; sfx.good(); say(['* Dejás el celular en el piso. Con la pantalla para arriba.']); return true;
+          if (!there) { say(['* El control no estaba acá.']); return true; }
+          c7.dropped = true; sfx.good(); say(['* Dejás el control en el piso. Con la pantalla para arriba.']); return true;
         }
         if (!c7.noteDown) { say(['* Falta la nota. Sin ella, el próximo no sabe por dónde empezar.']); return true; }
         g.openPuzzle(); return true;
@@ -235,7 +234,7 @@ const Story = (() => {
     c9.interact = o => {
       if (!o || !o.newbie) return false;
       const him = s => voz(0, 'El nuevo', s), heard = f().heard[0];
-      const old = heard ? '"' + heard + '"' : '"El que mira por la ventana cree que elige."';
+      const old = heard ? '"' + heard + '"' : '"Sentate. No hace falta saber todavía."';
       say([him('Disculpá... ¿este tren frena en algún lado?')], () =>
         either('¿Qué le decís?', [old, f().sat ? 'No te sientes. Yo probé.' : 'Bajate apenas puedas. No te acomodes.'], i => {
           if (i) say([him('¿Y vos?'), yo('* "Yo voy en la próxima."'), '* El tren frena para él.'], () => g.end('avisa'));
@@ -249,7 +248,7 @@ const Story = (() => {
 
   // ordenar los mensajes del más viejo al más nuevo (el orden sale de lo que dicen)
   function messages() {
-    const sol = ['Nico: ¿Venís el sábado? Van todos.', 'Vos: Sí, de una.', 'Nico: Buenísimo, te guardo entrada.', 'Nico: Te esperamos en la puerta.', 'Nico: No pasa nada. ¿Estás bien?'];
+    const sol = ['Nico: ¿Vamos al recital el sábado?', 'Vos: Dale. Saco las dos entradas.', 'Nico: Genial. Te paso la plata.', 'Nico: ¿Desapareciste?', 'Nico: No pasa nada. ¿Estás bien?'];
     let arr; do { arr = Puzzles.shuf(sol); } while (arr[0] === sol[0]);
     const p = { title: 'MENSAJES', help: '↑↓ elegir · E marcar, del más viejo al más nuevo', phone: true, sel: 0, done: [] };
     p.key = k => {

@@ -69,7 +69,7 @@
     Object.assign(o1[1], { kind: 'ghost', pax: 3, side: 1, elder: true });
     o1[6].clue = true;
     out.push({ title: 'El anciano', goal: 'Abrir la puerta del fondo.', story: true, time: 0, code: c1, talk: 0, objs: o1, make: () => Object.assign(Puzzles.Lock(c1), { title: 'CONTROL REMOTO' }),
-      intro: ['* El traqueteo te despierta. Son las 3:33.', '* Estás en un tren que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.', '* (L abre la libreta. M apaga el sonido.)'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
+      intro: ['* El traqueteo te despierta. Son las 3:33.', '* No te acordás de haber subido.', '* Estás en un tren que no se detiene.', '* Al fondo hay una puerta cerrada. Un anciano viaja solo.', '* (L abre la libreta. M apaga el sonido.)'], done: ['* El celular vibra. La puerta del fondo se abre.'] });
     // 2 — La chica (sin puzzle)
     const o2 = lay(-1, {}, 0);
     Object.assign(o2[2], { kind: 'ghost', pax: 1, side: 0, girl: true });
@@ -81,7 +81,7 @@
     Object.assign(o3[1], { kind: 'ghost', pax: 6, side: 1, phoneGirl: true });
     o3[5].tools = true; o3[3].text = ['* Un tablero con cables, al lado de la puerta.'];
     out.push({ title: 'Los cables', goal: 'Abrir la puerta. Hay un tablero con cables.', time: 150, needTool: true, ignored: 0, objs: o3, make: cutPuzzle,
-      intro: ['* Qué tren más raro.', '* Vagón 3. Hay mucha gente. Varios están llorando.'], done: ['* Un chasquido. La puerta se abre.', '* Guardás el alicate. Por las dudas.'] });
+      intro: ['* Vagón 3. Hay mucha gente. Varios están llorando.', '* A todos se les pasó la parada.'], done: ['* Un chasquido. La puerta se abre.', '* Guardás el alicate. Nadie más se levanta.'] });
     // 4 — Cables
     const names = shuf(cols), map = { A: names[0], B: names[1], C: names[2], D: names[3] };
     // 4 — La llave y los colores
@@ -89,12 +89,12 @@
     const said = [0, 0, 0, 0].map(() => R(5)), keyCode = said.map(i => digits[i]);
     const o4 = lay(-1, {}, 0);
     [0, 5, 2, 3].forEach((slot, n) => Object.assign(o4[slot], { kind: 'ghost', pax: [5, 9, 11, 0][n], side: n % 2,
-      text: [['* "Ayer soñé todo de color ' + tones[said[0]] + '."', '* "Mi color es el ' + tones[said[1]] + '. No me preguntes por qué."', '* "...Lo último que vi fue algo ' + tones[said[2]] + '."', '* "Si tengo que elegir uno... ' + tones[said[3]] + '."'][n]] }));
+      text: [['* "Mi casa tenía una puerta de color ' + tones[said[0]] + '. Del resto no me acuerdo."', '* "Mi hija tenía una campera de color ' + tones[said[1]] + '. Creo que era mi hija."', '* "Lo último que vi afuera era de color ' + tones[said[2]] + '."', '* "Si me preguntan qué extraño... algo de color ' + tones[said[3]] + '."'][n]] }));
     [0, 5, 2, 3].forEach((slot, n) => { o4[slot].note = (slot < 4 ? 'Arriba' : 'Abajo') + ', banco ' + (slot % 4 + 1) + ': ' + tones[said[n]] + '.'; });
     o4[4].note = 'Colores: ' + tones.map((c, i) => c + ' ' + digits[i]).join(' · ') + '. Leer de izquierda a derecha, sin importar el lado.';
     o4[4].text = ['* Entre los cojines hay una hoja de instrucciones.', '* "Cada color es un número: ' + tones.map((c, i) => c + ' ' + digits[i]).join(', ') + '."', '* "Preguntá a los pasajeros y leelos de izquierda a derecha, sin importar de qué lado estén."'];
     out.push({ title: 'La llave', goal: 'La llave pide cuatro números.', time: 150, keyCode, objs: o4, make: () => keyPad(keyCode),
-      intro: ['* Vagón 4. ...', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
+      intro: ['* Vagón 4. ...', '* Acá nadie se acuerda de su estación. Algunos se acuerdan de un color.', '* Hay algo tirado en el piso. La puerta tiene una ranura para una llave.'], done: ['* La llave parpadea en verde.', '* La puerta se abre.'] });
     // 5 en adelante: src/story.js
     out.push(...Story.cars({ say, choose, lay, F, openPuzzle, end, note, pos: () => ({ x: P.x + 4, y: P.y }), sfx: Sfx, flags: () => flags }));
     out.forEach(o => { o.solved = false; o.notes = o.notes || []; });
@@ -102,14 +102,14 @@
   }
 
   // ---------- flujo ----------
-  const ADVICE = ['Quien corre detrás del tren descubre que tiene piernas. Quien lo alcanza, que no sabía adónde iba.', 'Una puerta cerrada es solo una pared con ambiciones.', 'No mires la hora, muchacho. Ella tampoco te mira a vos.', 'El que se sienta del lado de la ventana cree que elige el paisaje.', 'La sopa enseña paciencia. El tenedor, humildad.', 'Todos bajan en alguna estación. Lo raro es subir.'];
+  const ADVICE = ['No hace falta decidir hoy. El tren no se va a ningún lado.', 'Primero ponete bien. Así como estás no conviene bajar.', 'Si nadie sabe a qué hora llegás, nunca llegás tarde.', 'Extrañar cansa. Acá, con el tiempo, se pasa.', 'Descansá un poco. Afuera va a seguir estando.', 'El que no elige una parada no se equivoca nunca.'];
   function talkElder() {
     const cd = cars[car], v = x => '* "' + x + '"', k = cd.code;
     if (cd.gave) return say([v('Ya te lo dije: ' + k[1] + ' y ' + k[2] + '. En ese orden, después del tuyo.')]);
     if (cd.note) {
       cd.gave = true; note('El anciano: los otros dos son ' + k[1] + ' y ' + k[2] + ', en ese orden.');
-      return say(cd.hit ? ['* El anciano no te mira.', '* ...', v(k[1] + ' y ' + k[2] + '. Tomalos y dejá que el silencio haga lo suyo.')]
-        : [v('Ah, encontraste un número. Uno solo siempre se siente incompleto.'), '* ...', v('Los que le faltan son ' + k[1] + ' y ' + k[2] + '. Como los calcetines, nunca vienen solos.')]);
+      return say(cd.hit ? ['* El anciano no te mira.', '* ...', v(k[1] + ' y ' + k[2] + '. Tomalos. Y no me preguntes por qué sigo acá.')]
+        : [v('Encontraste uno. Yo también empecé por ese.'), '* ...', v('Los que te faltan son ' + k[1] + ' y ' + k[2] + '. Yo tardé mucho más.')]);
     }
     if (cd.hit) return say(['* No debería seguir hablándole.']);
     cd.talk++;
@@ -130,16 +130,13 @@
   function talkGirl() {
     const cd = cars[car], she = x => '* Chica: "' + x + '"';
     if (cd.solved) return say([she('Creo que me bajo en la próxima. Siempre digo lo mismo.')]);
-    say([she('Ah, hola. ¿Vos también vas hasta el final?'),
-      she('Yo me levanto, tomo el tren, vuelvo, duermo. Ayer fue igual. Mañana creo que ya pasó.'),
+    say([she('Ah, hola. Perdón, no te vi subir.'),
       she('...'),
-      she('Antes contaba las estaciones. Ahora no sé para qué.'),
-      she('Si un día no subo, el asiento lo ocupa otro. Ni se va a enfriar.'),
-      she('...'),
-      she('Perdón. No es nada. Es que nunca cambia nada.')], () => choose('¿Qué le decís?', ['¿Cuántas estaciones llegaste a contar?', 'Ya va a mejorar.', 'Quedarte callado.'], i => {
+      she('Antes contaba las estaciones.'),
+      she('Ahora no sé para qué.')], () => choose('¿Qué le decís?', ['¿Cuántas estaciones llegaste a contar?', 'Ya va a mejorar.', 'Quedarte callado.'], i => {
       flags.girl = ['estaciones', 'mejora', 'callado'][i];
       const reply = she(['...Once. Siempre me duermo en la once. Nunca me lo habían preguntado.', 'Sí. Eso dicen.', '...'][i]);
-      say([reply], () => glimpse(reply, () => say(['* "¿¡Viste eso!?"', she('...'), she('No.'), '* ...', '* Creo que no dormí bien hoy.', '* La puerta del fondo se abre sola.'],
+      say([reply], () => glimpse(reply, () => say(['* "¿¡Viste eso!?"', she('...'), she('No mires.'), '* La puerta del fondo se abre sola.'],
         () => { cd.solved = true; Sfx.good(); })));
     }));
   }
@@ -321,7 +318,7 @@
     }));
     if (o.cry) return say([['* Llora sin hacer ruido.', '* "No era mi parada...", repite entre lágrimas.', '* Se tapa la cara. No quiere que lo mires.', '* "¿Vos sabés cuánto falta?" No espera respuesta.'][R(4)]]);
     if (o.phoneGirl) return say(++cd.ignored < 3 ? ['* La chica sigue mirando el celular.', '* ...'] : ['* ...', '* No creo que me vaya a responder.']);
-    if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); note('Tenés un alicate y el manual de cables.'); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Qué conveniente.']); }
+    if (o.tools && !cd.tool) { cd.tool = true; Sfx.good(); note('Tenés un alicate y el manual de cables.'); return say(['* Entre los cojines hay un alicate y un librito.', '* "Manual de cables para puertas de un vagón".', '* Alguien lo intentó antes. Llegó hasta la página dos.']); }
     if (o.kind === 'terminal' && cd.needTool && !cd.tool) note('Los cables piden una herramienta. Capaz hay algo en los asientos.');
     if (o.kind === 'terminal' && cd.needTool && !cd.tool) return say(['* Un montón de cables. Sin una herramienta no puedo hacer nada.']);
     if (o.clue) { cd.note = true; note('Una nota en un asiento: "Mi primer número es el ' + cd.code[0] + '."'); }
