@@ -131,6 +131,7 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 
 | Fecha | Quién | Qué hizo | Archivos |
 |---|---|---|---|
+| 2026-12-24 | Claude (@teamblue4ever677-star) | **Revisión del guion:** el control remoto y tu celular ahora son dos aparatos (en el vagón 7 se deja el control); el recital y los mensajes ya no se contradicen; Juanca recuerda por qué subió; la chica habla menos; después de "¿Viste eso?" la chica contesta "No mires"; las frases del anciano invitan a quedarse; vagones 3 y 4 con texto ligado a la historia; epílogos más cortos | `src/game.js`, `src/story.js`, `PLAN.md` |
 | 2026-12-23 | Claude (@teamblue4ever677-star) | **Piso, paredes, ventanillas y barandas nuevas**, con variantes por vagón (las puertas no cambian). **Pasajero de pie** nuevo en `avisa` | `src/train.js`, `tools/build_train.py` (nuevos), `src/game.js`, `src/standing.js`, `index.html`, `PLAN.md` |
 | 2026-12-23 | Claude (@teamblue4ever677-star) | **Arte de objetos**: muñeco, sombrero, boleto, lista y entradas se ven al inspeccionar; nota, cordón, taza y bastón reemplazan los dibujos simples | `src/things.js`, `tools/build_things.py` (nuevos), `src/game.js`, `src/scenes.js`, `index.html`, `PLAN.md` |
 | 2026-12-23 | Claude (@teamblue4ever677-star) | **Juanca y la chica de pie** con arte nuevo de ChatGPT, usados en `dos`, `solo` (de espaldas) y `vuelta` | `src/standing.js`, `tools/build_standing.py` (nuevos), `src/scenes.js`, `index.html`, `PLAN.md` |
@@ -150,6 +151,4 @@ paleta oscura, movimiento libre), ambientado en un **tren misterioso y aterrador
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Agregó reglas de colaboración, bloque de traspaso y registro al plan | `PLAN.md` |
 | 2026-12-19 | Claude (@teamblue4ever677-star) | Creó `PLAN.md` con concepto, decisiones técnicas y lista de pasos | `PLAN.md` |
 
-## Pendiente: el dibujo del final «Bajan dos»
 
-El epílogo dice que Nico te espera en el andén con dos cafés y que alguien te saluda por la ventanilla, pero en el dibujo no está Nico y las ventanillas están vacías. Por ahora se deja así.
